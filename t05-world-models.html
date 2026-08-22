@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Training Inside Dreams — Napkin Tutorials</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+<nav class="nav"><div class="nav-inner"><a href="index.html" class="nav-logo">🧻 Napkin Tutorials</a><div class="nav-links"><a href="index.html" class="nav-link">Home</a></div></div></nav>
+<div class="container">
+  <div class="tut-header">
+    <div class="tut-breadcrumb"><a href="index.html">Home</a> / Training Inside Dreams</div>
+    <div class="tut-badge tag-rl">World Models</div>
+    <h1>Training Inside Dreams</h1>
+    <p class="subtitle">World models promise to replace expensive real experience with cheap imagination. napkin-dreams builds one and tests that promise — and finds model-free DQN is 13x better at the same real-frame budget.</p>
+    <div class="tut-meta"><div class="tut-meta-item"><strong>Read time:</strong> ~30 min</div><div class="tut-meta-item"><strong>Repo:</strong> <a class="tut-repo" href="https://github.com/arose26/napkin-dreams" target="_blank" rel="noopener">napkin-dreams</a></div></div>
+  </div>
+  <div class="tut-layout">
+    <nav class="tut-toc"><div class="tut-toc-title">Contents</div><a href="#what-is">What is a world model?</a>
+<a href="#architecture">The architecture</a>
+<a href="#selfcheck">The elegant selfcheck</a>
+<a href="#horizons">Dream horizons</a>
+<a href="#results">What the experiment found</a>
+<a href="#divergence">The divergence finding</a></nav>
+    <div class="tut-content">
+
+      <h2 id="what-is">What is a world model?</h2>
+      <p>All the agents so far interact directly with the real environment to learn. Every training step requires the environment to simulate physics, render pixels, and return rewards. This is expensive.</p>
+      <p>A <strong>world model</strong> learns to <em>simulate</em> the environment from data. Once trained, the agent can practice entirely inside the model's imagination — without touching the real environment. In principle, this dramatically reduces the number of real interactions needed.</p>
+      <p>napkin-dreams builds a deterministic world model on top of MinAtar Breakout (the same environment as napkin-replay) and asks: <em>how many real frames does a dream replace?</em></p>
+
+      <h2 id="architecture">The architecture</h2>
+      <p>The world model has three components:</p>
+      <div class="ladder">
+        <div class="ladder-rung"><div class="ladder-label">Encoder</div><div class="ladder-desc">Conv layers compress a frame to a 128-d latent vector z</div></div>
+        <div class="ladder-rung"><div class="ladder-label">Dynamics</div><div class="ladder-desc">GRU: given (z_t, action), predicts z_{t+1}</div></div>
+        <div class="ladder-rung"><div class="ladder-label">Decoder</div><div class="ladder-desc">Deconv layers reconstruct the frame from z — grounds the latent</div></div>
+        <div class="ladder-rung"><div class="ladder-label">Reward head</div><div class="ladder-desc">Predicts the reward given z_t</div></div>
+        <div class="ladder-rung"><div class="ladder-label">Done head</div><div class="ladder-desc">Predicts whether the episode ends</div></div>
+      </div>
+      <p>Training: every few steps, collect real experience. Train the world model on 5-step open-loop windows: encode frame 0, roll the GRU for 4 steps, minimize reconstruction + reward + done error at every step.</p>
+      <p>Then: train the actor-critic policy <em>inside the model's imagined rollouts</em>, never touching the real environment during policy updates.</p>
+
+      <h2 id="selfcheck">The elegant selfcheck</h2>
+      <p>How do you verify that the imagination loop is correct, independent of whether the model is good? napkin-dreams uses a clever trick: the imagination loop is parameterized by a <code>step_fn</code>. In testing, it replaces the learned model with the <em>actual real simulator</em> and checks that rewards and resets are reproduced bit-for-bit.</p>
+      <div class="callout callout-note">
+        <p>After this selfcheck passes, the learned world model is <em>provably the only difference</em> between dreaming and living. Any gap in performance is due to the model's quality, not bugs in the loop machinery.</p>
+      </div>
+
+      <h2 id="horizons">Dream horizons</h2>
+      <p>The three arms test different dream lengths:</p>
+      <table class="result-table">
+        <tr><th>Arm</th><th>Dream length</th><th>Why</th></tr>
+        <tr><td>h3</td><td>3 steps</td><td>Barely more than TD — is imagination even needed?</td></tr>
+        <tr><td>h15</td><td>15 steps</td><td>Dreamer's usual neighborhood</td></tr>
+        <tr><td>h45</td><td>45 steps</td><td>Long enough to hallucinate</td></tr>
+      </table>
+      <p>The hypothesis: longer dreams are more sample-efficient early (each real frame is reused by many imagined steps), and there's an inverted-U with h15 winning.</p>
+
+      <h2 id="results">What the experiment found</h2>
+      <table class="result-table">
+        <tr><th>Arm</th><th>Final IQM return (95% CI)</th></tr>
+        <tr><td>h3</td><td>0.56 (0.47 – 1.19)</td></tr>
+        <tr><td>h15</td><td>0.50 (0.32 – 0.88)</td></tr>
+        <tr><td>h45</td><td>0.49 (0.34 – 0.65)</td></tr>
+        <tr><td class="winner">model-free DQN (same 150k steps)</td><td class="winner">6.67</td></tr>
+      </table>
+      <p><strong>All three dream arms tied each other and were all 13× worse than model-free DQN at the same real-frame budget.</strong> Every pre-registered hypothesis was wrong.</p>
+      <div class="callout callout-warn">
+        <p><strong>Why?</strong> At napkin scale (deterministic 128-d model, REINFORCE actor, 150k real steps), dreaming doesn't save frames — it costs an order of magnitude. The model has to train on real frames before it can generate useful dreams, and the model-free DQN simply learns faster from those same real frames.</p>
+      </div>
+
+      <h2 id="divergence">The divergence finding</h2>
+      <p>The model's quality does degrade over dream length — open-loop reconstruction error grows monotonically with step count. But the unexpected twist: <code>h45</code>'s world model also degraded faster than <code>h3</code> and <code>h15</code>.</p>
+      <p>The mechanism: by training inside longer dreams, the policy collects a different distribution of real experience (it has a partially-trained long-imagination policy, which explores differently). That different data distribution trains a worse world model, which creates a feedback loop. "Dream longer" degraded the dream itself through the data it gathered, not through the training recipe.</p>
+      <p>The gif from the experiment makes this tangible: at step 45 of a dream, bricks heal, balls duplicate, and the paddle grows — the model is hallucinating. But rather than the policy exploiting these glitches, it simply stops learning from them.</p>
+
+      <div class="qa-section"><div class="qa-section-title">Q&amp;A</div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Why use a GRU for dynamics instead of a transformer?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>GRUs (Gated Recurrent Units) are sequential state-space models — they maintain a hidden state that gets updated at each step. For world models, you need to roll out dynamics step-by-step, and a GRU does this efficiently in a recurrent loop. Transformers could be used but require re-processing the entire sequence at each step (unless you cache keys/values), which is slower for short rollouts. The GRU is the simpler, faster choice at napkin scale.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">What is 'open-loop' training?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Open-loop means the model predicts multiple steps ahead without feeding its own predictions back as input (until explicitly asked to dream). During training, napkin-dreams encodes the real frame at step 0, then rolls the GRU for 4 steps using real actions, comparing its predictions to real frames at each step. This is 'open-loop' because ground truth isn't used at intermediate steps — errors accumulate, which is what forces the model to predict well for multiple steps.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">What do Dreamer and DreamerV3 do differently?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Dreamer (Hafner et al. 2019) and DreamerV3 add several ingredients that napkin-dreams deliberately omits: VAE-based stochastic latents (to model uncertainty), KL regularization, a recurrent state-space model (RSSM) that combines GRU state with a stochastic component, and careful latent normalization. These additions help on complex environments like DM-Control and Atari at larger budgets. napkin-dreams tests a deterministic subset to isolate whether the core idea (dream training) helps at small scale.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Why does the dream-length arm affect the world model quality?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Because the policy trained inside dreams determines what real experience gets collected. An h45 policy, trained on 45-step imagined rollouts, explores the environment differently than an h3 policy. The h45 policy encounters states outside the training distribution more often (because imagination drifts further), so when it collects real experience, it collects states the world model hasn't seen before. This harder distribution trains a weaker model, creating the feedback loop.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Could a better world model (larger, more capacity) fix the gap?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Possibly — but napkin-dreams doesn't explore this. The gap is 13× at this scale, which is substantial enough that you'd need a dramatically better model to close it at fixed real-frame budget. The point isn't that world models are useless, but that they require a real-frame budget where the model can train well before it becomes useful, and napkin-scale (150k steps on a 10×10 game) isn't that regime.</p></div></div></div>
+      <div class="tut-nav-bar"><a href="t04-pixels.html" class="tut-nav-btn">← Tutorial 04</a><a href="t06-transformers.html" class="tut-nav-btn primary">Tutorial 06: Transformers →</a></div>
+    </div>
+  </div>
+</div>
+<footer class="footer"><div class="container"><p>Napkin Tutorials — built to make the experiments legible.</p></div></footer>
+<script src="nav.js"></script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The DQN Bundle — What's Load-Bearing? — Napkin Tutorials</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-orbs">
+  <div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div>
+</div>
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">🧻 Napkin Tutorials</a>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link">Home</a>
+    </div>
+  </div>
+</nav>
+<div class="container">
+  <div class="tut-header">
+    <div class="tut-breadcrumb"><a href="index.html">Home</a> / The DQN Bundle — What's Load-Bearing?</div>
+    <div class="tut-badge tag-rl">Reinforcement Learning</div>
+    <h1>The DQN Bundle — What's Load-Bearing?</h1>
+    <p class="subtitle">Replay buffer, target network, double-Q, n-step returns. Four ingredients always taught together — but a leave-one-out experiment on MinAtar reveals which one actually holds DQN together.</p>
+    <div class="tut-meta">
+      <div class="tut-meta-item"><strong>Read time:</strong> ~30 min</div><div class="tut-meta-item"><strong>Repo:</strong> <a class="tut-repo" href="https://github.com/arose26/napkin-replay" target="_blank" rel="noopener">napkin-replay</a></div>
+    </div>
+  </div>
+  <div class="tut-layout">
+    <nav class="tut-toc">
+      <div class="tut-toc-title">Contents</div>
+      <a href="#q-learning">Q-learning basics</a>
+<a href="#replay">The replay buffer</a>
+<a href="#target">Target network</a>
+<a href="#double">Double-Q</a>
+<a href="#nstep">N-step returns</a>
+<a href="#ratio">Replay ratio</a>
+<a href="#results">What the experiment found</a>
+    </nav>
+    <div class="tut-content">
+
+      <h2 id="q-learning">Q-learning basics</h2>
+      <p>Q-learning is the <em>off-policy</em> counterpart to policy gradients. Instead of directly optimizing the policy, it learns a <strong>Q-function</strong>: Q(s, a) = expected total future reward when taking action a in state s, then acting optimally afterward.</p>
+      <p>With a perfect Q-function, the optimal policy is trivial: always pick the action with the highest Q-value.</p>
+      <p>The learning update is driven by the Bellman equation:</p>
+      <pre><code>Q(s, a) ← Q(s, a) + α · [r + γ · max_{a'} Q(s', a') - Q(s, a)]
+
+where:
+  r = immediate reward
+  s' = next state
+  α = learning rate
+  γ = discount factor</code></pre>
+      <p>The term in brackets is the <strong>TD error</strong>: how much our current estimate is wrong compared to the bootstrapped target.</p>
+      <p><strong>DQN</strong> (Deep Q-Network, Mnih et al. 2015) is Q-learning with a neural network as the Q-function. It came with several stabilizing tricks — the "bundle" that napkin-replay dissects.</p>
+      <p>The test environment: <strong>MinAtar Breakout</strong> — a 10×10 version of the classic Atari game, with real mechanics (ball, bricks, paddle) at napkin cost. Much faster to simulate than full Atari. Each episode scores points by breaking bricks.</p>
+
+      <h2 id="replay">The replay buffer</h2>
+      <p>The first problem with naive DQN: training on consecutive environment transitions is terrible for neural networks. Consecutive (s, a, r, s') tuples are <strong>highly correlated</strong> — the same objects appear in nearby frames, with similar values. A neural network trained on correlated inputs overfits to recent experience and "forgets" earlier patterns.</p>
+      <p>The fix: a <strong>replay buffer</strong> (experience replay). Every transition is stored in a large circular buffer. When it's time to train, you sample a random <em>minibatch</em> from the buffer. This breaks the correlation between consecutive transitions.</p>
+      <div class="callout callout-key">
+        <p><strong>napkin-replay's headline result:</strong> Removing the replay buffer was catastrophic. The <code>online</code> arm (training on the latest 32 transitions, no buffer) scored 5.07, vs <code>full</code>'s 12.02. <strong>The replay buffer explains 58% of DQN's performance</strong> on this environment.</p>
+      </div>
+
+      <h2 id="target">Target network</h2>
+      <p>The second problem: the Q-network is chasing a moving target. The TD target is:</p>
+      <pre><code>y = r + γ · max_{a'} Q_θ(s', a')</code></pre>
+      <p>But Q_θ is the same network we're training! Every gradient step changes the Q-values, which changes the target y, which changes what we're training toward. This creates a feedback loop that can cause oscillations or divergence.</p>
+      <p>The fix: maintain a separate <strong>target network</strong> Q_θ' that is a periodically-updated <em>snapshot</em> of the main network. Use Q_θ' to compute targets, but only update Q_θ with gradients. Sync Q_θ' ← Q_θ every few thousand steps.</p>
+      <div class="callout callout-note">
+        <p><strong>The surprising result:</strong> Removing the target network (<code>notarget</code> arm) had <em>no detectable effect</em> on MinAtar Breakout — 11.97 vs 12.02. napkin-replay argues this is a <em>scale statement</em>: the instability that target networks fix may need larger action spaces or longer horizons to materialize on a 10×10 game.</p>
+      </div>
+
+      <h2 id="double">Double-Q learning</h2>
+      <p>Q-learning has a known bias: the max operation in <code>max_{a'} Q(s', a')</code> tends to <em>overestimate</em> values. When Q is noisy (as all Q-networks are early in training), taking the max across actions systematically picks the noise peaks.</p>
+      <p><strong>Double-Q</strong> (van Hasselt et al. 2015) decouples action selection from evaluation:</p>
+      <pre><code>y = r + γ · Q_θ'(s', argmax_{a'} Q_θ(s', a'))
+
+Instead of:
+y = r + γ · max_{a'} Q_θ'(s', a')
+
+Use the online network (Q_θ) to SELECT the best action,
+but the target network (Q_θ') to EVALUATE it.</code></pre>
+      <p>This reduces the upward bias because the action selector and the evaluator are different networks.</p>
+      <p><strong>The result:</strong> Removing double-Q (<code>nodouble</code> arm) changed nothing — 12.41 vs 12.02. Same conclusion as the target network: the overestimation bias doesn't bite at this scale.</p>
+
+      <h2 id="nstep">N-step returns</h2>
+      <p>Standard 1-step TD uses only the immediate reward for the target:</p>
+      <pre><code>y = r_t + γ · max Q(s_{t+1}, ·)</code></pre>
+      <p>With <strong>n-step returns</strong>, you look n steps ahead before bootstrapping:</p>
+      <pre><code>y = r_t + γ·r_{t+1} + γ²·r_{t+2} + ... + γ^n · max Q(s_{t+n}, ·)</code></pre>
+      <p>More signal per update (n steps of real reward instead of 1), at the cost of more variance. The key is choosing n to balance the trade-off — napkin-replay uses n=3.</p>
+      <div class="callout callout-good">
+        <p><strong>The result:</strong> Removing 3-step returns (<code>1step</code> arm) cost 25% — 9.01 vs 12.02. This is the second most important ingredient after the replay buffer. N-step returns matter.</p>
+      </div>
+
+      <h2 id="ratio">Replay ratio: how much reuse?</h2>
+      <p>One extra lever: how many gradient batches per environment step? Standard DQN uses ratio 1 (one batch per step). You can also use 0.25 (one batch per 4 steps) or 4 (four batches per step).</p>
+      <p>The hypothesis from napkin-returns: reuse helps up to a point, then turns toxic (the "knee"). In the off-policy setting:</p>
+      <table class="result-table">
+        <tr><th>Ratio</th><th>Score</th><th>Verdict</th></tr>
+        <tr><td>ratio.25</td><td>9.09</td><td class="loser">Too few updates — starves learning</td></tr>
+        <tr><td>full (ratio 1)</td><td>12.02</td><td class="winner">Baseline</td></tr>
+        <tr><td>ratio4</td><td>12.13</td><td>Statistical tie with ratio 1</td></tr>
+        <tr><td>ratio8</td><td>11.81</td><td>Tie — the knee exists but ratio 4 is flat</td></tr>
+      </table>
+      <p>Ratio 1, 4, and 8 are statistical ties. The knee is real (8 doesn't beat 4), but sample reuse saturates early in the off-policy setting — the replay buffer already provides decorrelated samples, so additional gradient steps on the same minibatch quickly stop helping.</p>
+
+      <h2 id="results">What the experiment found</h2>
+      <p><strong>What actually holds DQN together on MinAtar Breakout:</strong></p>
+      <div class="ladder">
+        <div class="ladder-rung">
+          <div class="ladder-label">replay</div>
+          <div class="ladder-desc">Replay buffer — removes from 12.02 → 5.07 without it</div>
+          <div class="ladder-score" style="color: var(--accent3);">−58% 💥</div>
+        </div>
+        <div class="ladder-rung">
+          <div class="ladder-label">n-step</div>
+          <div class="ladder-desc">3-step returns — costs 25% when removed</div>
+          <div class="ladder-score" style="color: #fbbf24;">−25%</div>
+        </div>
+        <div class="ladder-rung">
+          <div class="ladder-label">target</div>
+          <div class="ladder-desc">Target network — no detectable effect here</div>
+          <div class="ladder-score">≈0%</div>
+        </div>
+        <div class="ladder-rung">
+          <div class="ladder-label">double-Q</div>
+          <div class="ladder-desc">Double-Q — no detectable effect here</div>
+          <div class="ladder-score">≈0%</div>
+        </div>
+      </div>
+      <div class="callout callout-key">
+        <p><strong>The lesson:</strong> The replay buffer and n-step returns are load-bearing at this scale. Target network and double-Q are stabilizers that may matter at larger scale (bigger nets, more actions, longer horizons) — but they're not doing visible work on a 10×10 game. This is not a claim that they never matter, just a scale statement.</p>
+      </div>
+
+      <div class="qa-section">
+        <div class="qa-section-title">Q&amp;A</div>
+
+    <div class="qa-item">
+      <button class="qa-q">
+        <span class="qa-q-text">Why is off-policy better for DQN than for policy gradients?</span>
+        <span class="qa-chevron">▼</span>
+      </button>
+      <div class="qa-a"><p>Policy gradient methods (REINFORCE, PPO) are on-policy: the data must come from the current policy or the gradient estimate is biased. DQN uses the Bellman equation, which doesn't depend on the policy that collected the data — you can learn Q(s,a) from any (s,a,r,s') tuple, regardless of how it was collected. This is what 'off-policy' means, and it's what makes the replay buffer possible.</p></div>
+    </div>
+    <div class="qa-item">
+      <button class="qa-q">
+        <span class="qa-q-text">If the target network doesn't help on MinAtar, why do people use it?</span>
+        <span class="qa-chevron">▼</span>
+      </button>
+      <div class="qa-a"><p>It solves a real stability problem that shows up at larger scales — on full Atari (18 actions, 210×160 frames, 57 games), removing the target network causes many games to diverge. MinAtar is a 10×10 simplified version; the instability that target networks fix hasn't had room to grow. napkin-replay explicitly calls this a 'scale statement, not a universal claim.'</p></div>
+    </div>
+    <div class="qa-item">
+      <button class="qa-q">
+        <span class="qa-q-text">What is 'sticky actions' and why does MinAtar use them?</span>
+        <span class="qa-chevron">▼</span>
+      </button>
+      <div class="qa-a"><p>Sticky actions mean that with 10% probability, the environment ignores your action and repeats the previous one. This introduces genuine stochasticity — the environment is not fully deterministic even at a fixed seed. Without sticky actions, a DQN can accidentally memorize action sequences rather than learning a real strategy. Sticky actions force the agent to handle uncertainty.</p></div>
+    </div>
+    <div class="qa-item">
+      <button class="qa-q">
+        <span class="qa-q-text">How does the replay buffer break correlation between samples?</span>
+        <span class="qa-chevron">▼</span>
+      </button>
+      <div class="qa-a"><p>Consecutive frames (s_t, s_{t+1}, s_{t+2}) look similar — same background, similar positions. If you train on them in order, the network sees highly correlated inputs and can overfit to recent patterns while forgetting earlier ones. By sampling randomly from a buffer of 100k transitions, each minibatch draws from many different points in time and different episodes, breaking the correlation.</p></div>
+    </div>
+    <div class="qa-item">
+      <button class="qa-q">
+        <span class="qa-q-text">What is a 'circular buffer'?</span>
+        <span class="qa-chevron">▼</span>
+      </button>
+      <div class="qa-a"><p>A circular buffer (ring buffer) has a fixed capacity. When it's full and you add a new item, it overwrites the oldest one. For DQN, this means the buffer always holds the most recent 100k transitions. Older transitions are automatically discarded as new ones arrive. This keeps memory usage constant and ensures old, stale experiences don't crowd out recent ones.</p></div>
+    </div>
+      </div>
+      <div class="tut-nav-bar">
+        <a href="t02-policy-gradients.html" class="tut-nav-btn">← Tutorial 02</a>
+        <a href="t04-pixels.html" class="tut-nav-btn primary">Tutorial 04: Learning from Pixels →</a>
+      </div>
+    </div>
+  </div>
+</div>
+<footer class="footer">
+  <div class="container"><p>Napkin Tutorials — built to make the experiments legible.</p></div>
+</footer>
+<script src="nav.js"></script>
+</body>
+</html>

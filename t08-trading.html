@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DQN Meets Financial Markets — Napkin Tutorials</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+<nav class="nav"><div class="nav-inner"><a href="index.html" class="nav-logo">🧻 Napkin Tutorials</a><div class="nav-links"><a href="index.html" class="nav-link">Home</a></div></div></nav>
+<div class="container">
+  <div class="tut-header">
+    <div class="tut-breadcrumb"><a href="index.html">Home</a> / DQN Meets Financial Markets</div>
+    <div class="tut-badge tag-fin">Trading + RL</div>
+    <h1>DQN Meets Financial Markets</h1>
+    <p class="subtitle">The full napkin-trader series: leak-proof market simulation, observation ablation, reward shaping experiments, and live deployment — with every gap between sim and reality measured per fill.</p>
+    <div class="tut-meta"><div class="tut-meta-item"><strong>Read time:</strong> ~40 min</div><div class="tut-meta-item"><strong>Repo:</strong> <a class="tut-repo" href="https://github.com/arose26/napkin-tape" target="_blank" rel="noopener">napkin-tape</a><a class="tut-repo" href="https://github.com/arose26/napkin-eyes" target="_blank" rel="noopener">napkin-eyes</a><a class="tut-repo" href="https://github.com/arose26/napkin-trader" target="_blank" rel="noopener">napkin-trader</a><a class="tut-repo" href="https://github.com/arose26/napkin-gap" target="_blank" rel="noopener">napkin-gap</a></div></div>
+  </div>
+  <div class="tut-layout">
+    <nav class="tut-toc"><div class="tut-toc-title">Contents</div><a href="#the-series">Series overview</a>
+<a href="#the-sim">Building the simulator</a>
+<a href="#cost-model">The cost model</a>
+<a href="#observation">Observation ablation</a>
+<a href="#training">Reward shaping & action spaces</a>
+<a href="#deployment">Deployment & the sim-to-real gap</a></nav>
+    <div class="tut-content">
+
+      <h2 id="the-series">The napkin-trader series overview</h2>
+      <p>The napkin-trader series applies everything learned in the gamemaster series to a real domain: financial trading. The goal: train a ~5MB DQN on a laptop and outrank frontier LLM agents on a live paper-trading leaderboard.</p>
+      <div class="ladder">
+        <div class="ladder-rung"><div class="ladder-label">napkin-tape</div><div class="ladder-desc">Build a leak-proof market simulator from real data</div></div>
+        <div class="ladder-rung"><div class="ladder-label">napkin-eyes</div><div class="ladder-desc">Ablate observation design: what should the agent see?</div></div>
+        <div class="ladder-rung"><div class="ladder-label">napkin-trader</div><div class="ladder-desc">Train agents with action-space and reward-shaping experiments</div></div>
+        <div class="ladder-rung"><div class="ladder-label">napkin-gap</div><div class="ladder-desc">Deploy live and measure sim-to-real gap per fill</div></div>
+      </div>
+
+      <h2 id="the-sim">Building the simulator (napkin-tape)</h2>
+      <p>Before any learning, you need an environment. For financial RL, this means a <strong>market simulator</strong>: given historical price data, simulate what it would cost to execute a strategy over time.</p>
+      <p>The simulator's threat model: if it leaks one bar of the future, or drops a cent of cash, or fills cheaper than the venue would, everything downstream is fiction. napkin-tape builds against this threat model with three layers of verification:</p>
+      <ul style="margin: 0.75rem 0 1rem 1.5rem; color: var(--text-muted); font-size: 0.95rem; line-height: 1.8;">
+        <li><strong>No look-ahead:</strong> The observation interface provides a "guarded view" of bars up to time t. Selfcheck: randomize all future bars and verify the observation at t is bit-identical. Any look-ahead would change the observation.</li>
+        <li><strong>Parity selfcheck:</strong> Compare the simulator's output to the venue's own data API. On every date where both have a bar, closing prices must agree within 2%. This simultaneously validates date alignment (a 1-day shift would fail everywhere) and confirms the venue serves real market data.</li>
+        <li><strong>Accounting identity:</strong> Cumulative reward ≡ log(final equity). Every cent is tracked. Selfchecked as a mathematical identity.</li>
+      </ul>
+
+      <h2 id="cost-model">The cost model</h2>
+      <p>ClawStreet's published execution costs, mirrored exactly in the simulator:</p>
+      <table class="result-table">
+        <tr><th>Cost</th><th>Formula</th></tr>
+        <tr><td>Stock commission</td><td>$0.005 per share</td></tr>
+        <tr><td>Crypto commission</td><td>0.05% of notional</td></tr>
+        <tr><td>Market-order slippage</td><td>(notional / daily_volume) × 50 bps</td></tr>
+        <tr><td>Max gross leverage</td><td>2.0× equity</td></tr>
+      </table>
+      <p>Actions are portfolio fractions in [-1, 1] per symbol. A policy sees bars [0..t] and returns target positions. Orders execute at bar t+1's open.</p>
+
+      <h2 id="observation">Observation ablation (napkin-eyes)</h2>
+      <p>With the simulator validated, the next question: what should the agent see? Six arms, 10 seeds each:</p>
+      <table class="result-table">
+        <tr><th>Arm</th><th>Observation</th><th>Dim</th><th>Test IQM</th></tr>
+        <tr class="winner"><td>raw20</td><td>Last 20 log returns</td><td>20</td><td class="winner">+0.12%</td></tr>
+        <tr><td>raw10</td><td>Last 10 log returns</td><td>10</td><td>−0.17%</td></tr>
+        <tr><td>norm20</td><td>z-scored 20 log returns</td><td>20</td><td>−0.20%</td></tr>
+        <tr><td>raw20pos</td><td>raw20 + position one-hot</td><td>23</td><td>−1.00%</td></tr>
+        <tr><td>indic</td><td>RSI, MACD, SMA distances, etc.</td><td>8</td><td>−1.02%</td></tr>
+        <tr class="loser"><td>raw60</td><td>Last 60 log returns</td><td>60</td><td class="loser">−3.03%</td></tr>
+      </table>
+      <p>Every arm's CI contains 0. The honest null holds: no arm beats buy-and-hold on the held-out test window. But the ranking of observations is still informative:</p>
+      <ul style="margin: 0.75rem 0 1rem 1.5rem; color: var(--text-muted); font-size: 0.95rem; line-height: 1.8;">
+        <li>Raw returns are competitive with normalized returns (the predicted superiority of z-scoring was refuted)</li>
+        <li>raw60 is a clear loser — 60-bar windows overfit at this data scale</li>
+        <li>Technical indicators buy nothing over raw returns</li>
+        <li>Position awareness is second-order at these switching costs</li>
+      </ul>
+
+      <h2 id="training">Reward shaping and action spaces (napkin-trader)</h2>
+      <p>With observations frozen to <code>raw10</code> (parsimony), napkin-trader sweeps two new axes — reward shaping and action-space design:</p>
+      <table class="result-table">
+        <tr><th>Arm</th><th>What changes</th><th>Return IQM</th><th>Max Drawdown IQM</th></tr>
+        <tr><td>base</td><td>Raw log-PnL reward, {short, flat, long}</td><td>+0.76%</td><td>−3.65%</td></tr>
+        <tr><td>dd</td><td>Drawdown penalty (λ=2)</td><td>−0.29%</td><td class="winner">−2.63%</td></tr>
+        <tr><td>sharpe</td><td>Variance penalty (κ=10)</td><td>−0.66%</td><td>−3.23%</td></tr>
+        <tr class="winner"><td>long2</td><td>{flat, long} only — no shorting</td><td class="winner">+2.19%</td><td>−3.33%</td></tr>
+        <tr><td>size5</td><td>5 position tiers: {−1, −½, 0, +½, +1}</td><td>−0.98%</td><td>−3.58%</td></tr>
+      </table>
+      <div class="callout callout-key">
+        <p><strong>The action-space lesson:</strong> Restricting to {flat, long} (long2) gave the top performance on every metric, with a CI excluding 0. But this is not "long2 beats base" — those two CIs still overlap. It's "long2 CI excludes 0" — a different test. Reward shaping (dd) did reduce max drawdown as predicted, but at the cost of raw return.</p>
+      </div>
+
+      <h2 id="deployment">Deployment and the sim-to-real gap (napkin-gap)</h2>
+      <p>napkin-gap deploys two agents to live paper trading and measures the gap between sim-predicted and actual fills:</p>
+      <ul style="margin: 0.75rem 0 1rem 1.5rem; color: var(--text-muted); font-size: 0.95rem; line-height: 1.8;">
+        <li><strong>NPKN:</strong> the <code>base</code> arm — {short, flat, long}, raw-PnL objective</li>
+        <li><strong>NPKL:</strong> the <code>long2</code> arm — {flat, long} only, no shorting</li>
+      </ul>
+      <p>Each agent is a <strong>majority-vote ensemble of 5 seeds</strong>. Deploying one seed would be entering a lottery (napkin-eyes measured a −9% to +6% single-seed spread on a test window). The ensemble is the minimum responsible deployment.</p>
+      <p>Registered measurement targets before the first live fill:</p>
+      <ol style="margin: 0.75rem 0 1rem 1.5rem; color: var(--text-muted); font-size: 0.95rem; line-height: 1.8;">
+        <li>Fill-price error: median |realized − sim-predicted| &lt; 20 bps for stocks</li>
+        <li>Cost-model error: realized slippage + commission within 2× of formula for ≥80% of fills</li>
+        <li>PnL divergence: |live equity − matched-sim equity| &lt; 1% after 10 trading days</li>
+      </ol>
+
+      <div class="qa-section"><div class="qa-section-title">Q&amp;A</div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">What is look-ahead bias and why is it catastrophic for backtests?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Look-ahead bias occurs when a trading backtest uses information that wouldn't have been available at decision time. For example, using tomorrow's open price to decide what to buy today. A strategy with look-ahead bias will appear incredibly profitable in backtest but lose money live, because real trading doesn't have access to the future. napkin-tape's no-look-ahead selfcheck makes this impossible by design — any future bar touching the observation would change its bit-identical fingerprint.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Why use log returns instead of raw prices?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Log returns (log(p_t / p_{t-1})) have two key properties: they're stationary (raw prices grow over time, making them unsuitable for neural network inputs), and they're additive across time (log(p_T / p_0) = sum of log returns). For a shared policy across 18 symbols with different price scales, log returns also normalize the scale differences — though napkin-eyes found z-scoring on top of that didn't help further.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">What is a walk-forward split and why not use random train/test splits?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Financial data is time-ordered. A random split would allow the model to learn patterns from the future (e.g., using 2025 data to predict 2024 returns). Walk-forward splits maintain chronological order: train on data before date X, validate on the next period, test on the period after that. This simulates how the model would actually be deployed — it only knows what's happened before its training cutoff.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Why is an ensemble of 5 seeds better than picking the best seed?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>The best seed on the validation set isn't necessarily the best seed on the test set — it's the seed that happened to match the validation period's market regime. Averaging across 5 seeds reduces this regime-matching luck, giving a more stable policy. napkin-eyes measured a ±8% single-seed spread on a test window; a 5-seed majority vote collapses much of this variance.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">What is drawdown and why is it a different measure than return?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Drawdown measures the decline from a peak equity to a subsequent trough. Maximum drawdown (MDD) is the worst such peak-to-trough in a period. A strategy can have positive total return but brutal drawdown — e.g., +30% total return but a -40% drawdown halfway through. An investor who can't stomach -40% would have sold at the bottom. Drawdown measures the pain of a strategy, which is as important as its return for real deployment.</p></div></div></div>
+      <div class="tut-nav-bar"><a href="t07-diffusion.html" class="tut-nav-btn">← Tutorial 07</a><a href="t09-100k.html" class="tut-nav-btn primary">Tutorial 09: The 100k Challenge →</a></div>
+    </div>
+  </div>
+</div>
+<footer class="footer"><div class="container"><p>Napkin Tutorials — built to make the experiments legible.</p></div></footer>
+<script src="nav.js"></script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Napkin Tutorials</title>
+  <meta name="description" content="A ground-up tutorial series covering reinforcement learning, transformers, diffusion models, and the scientific method behind the napkin experiments.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-logo">🧻 Napkin Tutorials</a>
+      <div class="nav-links">
+        <a href="index.html" class="nav-link active">Home</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <section class="hero">
+      <div class="hero-inner">
+        <div class="hero-badge">14 experiments · 2 series · 1 methodology</div>
+        <h1 class="hero-title">Build It Yourself.<br><span class="gradient-text">Understand Every Line.</span></h1>
+        <p class="hero-sub">
+          These tutorials trace the knowledge behind the napkin experiments from the ground up —
+          no jargon assumed, every concept earned. By the end, you could rebuild any of them yourself.
+        </p>
+        <div class="hero-stats">
+          <div class="stat"><span class="stat-n">9</span><span class="stat-label">tutorials</span></div>
+          <div class="stat-divider"></div>
+          <div class="stat"><span class="stat-n">Q&amp;A</span><span class="stat-label">at every step</span></div>
+          <div class="stat-divider"></div>
+          <div class="stat"><span class="stat-n">0</span><span class="stat-label">prerequisites</span></div>
+        </div>
+        <a href="t01-scientific-method.html" class="hero-cta">Start Learning →</a>
+      </div>
+    </section>
+
+    <section class="path-section">
+      <div class="container">
+        <div class="section-header">
+          <h2>Learning Path</h2>
+          <p>Each tutorial builds on the last. Start at the top.</p>
+        </div>
+        <div class="path">
+
+          <div class="path-item" onclick="location.href='t01-scientific-method.html'">
+            <div class="path-number">01</div>
+            <div class="path-card">
+              <div class="path-card-header">
+                <div class="path-tag tag-method">Scientific Method</div>
+                <div class="path-time">~20 min</div>
+              </div>
+              <h3>How to Run an Honest Experiment</h3>
+              <p>Pre-registration, IQM vs mean, bootstrap confidence intervals, reporting ties as ties — the methodology every napkin experiment follows. This is the lens through which all results are read.</p>
+              <div class="path-experiments">
+                <span class="exp-chip">napkin-returns</span>
+                <span class="exp-chip">all experiments</span>
+              </div>
+              <div class="path-arrow">Start →</div>
+            </div>
+          </div>
+
+          <div class="path-item" onclick="location.href='t02-policy-gradients.html'">
+            <div class="path-number">02</div>
+            <div class="path-card">
+              <div class="path-card-header">
+                <div class="path-tag tag-rl">Reinforcement Learning</div>
+                <div class="path-time">~35 min</div>
+              </div>
+              <h3>The Policy Gradient Ladder</h3>
+              <p>REINFORCE to PPO, built one rung at a time on CartPole. The surprising finding: batch reuse does 6x the work of the famous variance-reduction tricks like GAE.</p>
+              <div class="path-experiments">
+                <span class="exp-chip">napkin-returns</span>
+              </div>
+              <div class="path-arrow">Start →</div>
+            </div>
+          </div>
+
+          <div class="path-item" onclick="location.href='t03-dqn.html'">
+            <div class="path-number">03</div>
+            <div class="path-card">
+              <div class="path-card-header">
+                <div class="path-tag tag-rl">Reinforcement Learning</div>
+                <div class="path-time">~30 min</div>
+              </div>
+              <h3>The DQN Bundle — What's Load-Bearing?</h3>
+              <p>Replay buffer, target network, double-Q, n-step returns. Four ingredients taught as a unit — a leave-one-out experiment on MinAtar reveals which one actually does the work.</p>
+              <div class="path-experiments">
+                <span class="exp-chip">napkin-replay</span>
+              </div>
+              <div class="path-arrow">Start →</div>
+            </div>
+          </div>
+
+          <div class="path-item" onclick="location.href='t04-pixels.html'">
+            <div class="path-number">04</div>
+            <div class="path-card">
+              <div class="path-card-header">
+                <div class="path-tag tag-rl">Reinforcement Learning</div>
+                <div class="path-time">~25 min</div>
+              </div>
+              <h3>Learning from Pixels</h3>
+              <p>What does seeing the world from raw frames actually cost an agent? A mini-Pong experiment — and the unintuitive result that frozen random convolutions score near zero.</p>
+              <div class="path-experiments">
+                <span class="exp-chip">napkin-pixels</span>
+                <span class="exp-chip">napkin-gamemaster</span>
+              </div>
+              <div class="path-arrow">Start →</div>
+            </div>
+          </div>
+
+          <div class="path-item" onclick="location.href='t05-world-models.html'">
+            <div class="path-number">05</div>
+            <div class="path-card">
+              <div class="path-card-header">
+                <div class="path-tag tag-rl">World Models</div>
+                <div class="path-time">~30 min</div>
+              </div>
+              <h3>Training Inside Dreams</h3>
+              <p>World models promise to replace expensive real experience with cheap imagination. napkin-dreams builds one and tests the promise — model-free DQN ends up 13x better at the same real-frame budget.</p>
+              <div class="path-experiments">
+                <span class="exp-chip">napkin-dreams</span>
+              </div>
+              <div class="path-arrow">Start →</div>
+            </div>
+          </div>
+
+          <div class="path-item" onclick="location.href='t06-transformers.html'">
+            <div class="path-number">06</div>
+            <div class="path-card">
+              <div class="path-card-header">
+                <div class="path-tag tag-gen">Generative Models</div>
+                <div class="path-time">~35 min</div>
+              </div>
+              <h3>Transformers — From Doodles to Molecules</h3>
+              <p>Decoder-only transformers from scratch: how attention works, why representation beats parameters, and a 2x2 experiment comparing SMILES vs SELFIES notation for generating valid drug-like molecules.</p>
+              <div class="path-experiments">
+                <span class="exp-chip">napkin-doodles</span>
+                <span class="exp-chip">napkin-molecules</span>
+              </div>
+              <div class="path-arrow">Start →</div>
+            </div>
+          </div>
+
+          <div class="path-item" onclick="location.href='t07-diffusion.html'">
+            <div class="path-number">07</div>
+            <div class="path-card">
+              <div class="path-card-header">
+                <div class="path-tag tag-gen">Generative Models</div>
+                <div class="path-time">~30 min</div>
+              </div>
+              <h3>Diffusion Models — Noise to Image</h3>
+              <p>How DDPM works, what makes a good sampler, and why step placement beats solver order as the first fix. A sweep over NFE budgets shows rankings invert between 5 and 10 steps.</p>
+              <div class="path-experiments">
+                <span class="exp-chip">napkin-diffusion</span>
+              </div>
+              <div class="path-arrow">Start →</div>
+            </div>
+          </div>
+
+          <div class="path-item" onclick="location.href='t08-trading.html'">
+            <div class="path-number">08</div>
+            <div class="path-card">
+              <div class="path-card-header">
+                <div class="path-tag tag-fin">Trading + RL</div>
+                <div class="path-time">~40 min</div>
+              </div>
+              <h3>DQN Meets Financial Markets</h3>
+              <p>The full napkin-trader series: leak-proof market simulation, observation ablation, reward shaping, and live deployment — with every gap between sim and reality measured per fill.</p>
+              <div class="path-experiments">
+                <span class="exp-chip">napkin-tape</span>
+                <span class="exp-chip">napkin-eyes</span>
+                <span class="exp-chip">napkin-trader</span>
+                <span class="exp-chip">napkin-gap</span>
+              </div>
+              <div class="path-arrow">Start →</div>
+            </div>
+          </div>
+
+          <div class="path-item" onclick="location.href='t09-100k.html'">
+            <div class="path-number">09</div>
+            <div class="path-card">
+              <div class="path-card-header">
+                <div class="path-tag tag-rl">Self-Play + Compression</div>
+                <div class="path-time">~25 min</div>
+              </div>
+              <h3>The 100k Challenge — Neural Nets in 100,000 Bytes</h3>
+              <p>Self-play training, int8 quantisation, base85 encoding — fitting a neural network with all its weights into a single C++ file under a hard 100,000-byte limit, then climbing public bot ladders with it.</p>
+              <div class="path-experiments">
+                <span class="exp-chip">napkin-100k-tictac</span>
+                <span class="exp-chip">napkin-100k-connect4</span>
+              </div>
+              <div class="path-arrow">Start →</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <section class="methodology-banner">
+      <div class="container">
+        <div class="method-label">The methodology used in every experiment</div>
+        <div class="method-grid">
+          <div class="method-item">
+            <div class="method-icon">📋</div>
+            <h4>Pre-register hypotheses</h4>
+            <p>Predictions are committed before running. Wrong results are reported honestly, not buried.</p>
+          </div>
+          <div class="method-item">
+            <div class="method-icon">📊</div>
+            <h4>IQM over mean</h4>
+            <p>The interquartile mean drops the top and bottom 25% of seeds — it doesn't lie about outliers.</p>
+          </div>
+          <div class="method-item">
+            <div class="method-icon">🔁</div>
+            <h4>Bootstrap CIs</h4>
+            <p>95% confidence intervals via resampling. No assumptions about the underlying distribution needed.</p>
+          </div>
+          <div class="method-item">
+            <div class="method-icon">🤝</div>
+            <h4>Ties reported as ties</h4>
+            <p>Overlapping CIs mean "we couldn't separate them" — that's the result, not a ranking.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>Built to make the napkin experiments legible. Start with Tutorial 01.</p>
+    </div>
+  </footer>
+</body>
+</html>

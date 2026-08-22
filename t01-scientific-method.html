@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How to Run an Honest Experiment — Napkin Tutorials</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-orbs">
+  <div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div>
+</div>
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">🧻 Napkin Tutorials</a>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link">Home</a>
+    </div>
+  </div>
+</nav>
+<div class="container">
+  <div class="tut-header">
+    <div class="tut-breadcrumb"><a href="index.html">Home</a> / How to Run an Honest Experiment</div>
+    <div class="tut-badge tag-method">Scientific Method</div>
+    <h1>How to Run an Honest Experiment</h1>
+    <p class="subtitle">Pre-registration, IQM, bootstrap confidence intervals, and why ties are results. The methodology every napkin experiment follows — and the first thing you need to understand before reading any of the results.</p>
+    <div class="tut-meta">
+      <div class="tut-meta-item"><strong>Read time:</strong> ~20 min</div><div class="tut-meta-item"><strong>Repo:</strong> <a class="tut-repo" href="https://github.com/arose26/napkin-returns" target="_blank" rel="noopener">napkin-returns</a></div>
+    </div>
+  </div>
+  <div class="tut-layout">
+    <nav class="tut-toc">
+      <div class="tut-toc-title">Contents</div>
+      <a href="#problem">The problem with one run</a>
+<a href="#seeds">Seeds and variance</a>
+<a href="#iqm">IQM: a better average</a>
+<a href="#bootstrap">Bootstrap CIs</a>
+<a href="#preregister">Pre-registration</a>
+<a href="#ties">Ties are results</a>
+<a href="#recipe">The napkin recipe</a>
+    </nav>
+    <div class="tut-content">
+
+      <h2 id="problem">The problem with one run</h2>
+      <p>Imagine you train a neural network and it scores 85. You tweak a hyperparameter and it scores 91. Did the tweak help?</p>
+      <p>Maybe. But neural network training is <strong>stochastic</strong> — it depends on random weight initialization, random minibatch order, random environment steps. Run the same experiment again and you might get 78, then 93. The two numbers you saw could be noise, not signal.</p>
+      <div class="callout callout-warn">
+        <p><strong>The cardinal sin:</strong> running one trial per condition, picking the highest number, and calling it a result. This is how papers get published and fail to reproduce.</p>
+      </div>
+      <p>The napkin experiments take a different approach. Every comparison runs <strong>multiple seeds</strong> (usually 5–20 independent training runs per condition), and the reported numbers are summaries of those seeds — not cherry-picked single runs.</p>
+
+      <h2 id="seeds">Seeds and variance</h2>
+      <p>A <strong>random seed</strong> is the starting number for a random number generator. Set the seed to 42 and you get a reproducible sequence of random numbers. Set it to 43 and you get a different one.</p>
+      <p>When you run two training runs with different seeds, everything stochastic diverges: weight initialization, batch order, environment transitions. You end up with two policies that learned slightly different things, even with identical hyperparameters.</p>
+      <p>The key insight from napkin-returns: on some problems, the <strong>variance between seeds dwarfs the difference between algorithms</strong>. If your seed 1 gives algorithm A a score of 300 and algorithm B a score of 280, that 20-point gap might just be luck. Only by running 20 seeds each can you tell.</p>
+      <div class="callout callout-note">
+        <p><strong>napkin-returns measured this directly.</strong> On dense CartPole reward, even 20 seeds couldn't reliably crown a single winner between PPO and the unclipped reuse variant — they were genuinely tied. On delayed reward, you needed at least 15 seeds to reliably identify the best method. At 1 seed, you picked the wrong winner 60% of the time.</p>
+      </div>
+
+      <h2 id="iqm">IQM: a better average</h2>
+      <p>Given 20 seed scores, how do you summarize them? The naive answer is the mean. But means are sensitive to outliers — one seed that gets extremely lucky (or unlucky) can dominate the summary.</p>
+      <p>The napkin experiments use <strong>IQM: Interquartile Mean</strong>. It works by:</p>
+      <ol style="margin: 0.75rem 0 1rem 1.5rem; color: var(--text-muted); font-size: 0.95rem; line-height: 1.8;">
+        <li>Sorting your scores from lowest to highest</li>
+        <li>Dropping the bottom 25% and the top 25% (the "interquartile" part)</li>
+        <li>Taking the mean of the remaining 50%</li>
+      </ol>
+      <p>The result is resistant to outlier seeds. If one run went off the rails or got unusually lucky, it gets discarded rather than pulling the summary up or down.</p>
+      <div class="diagram">
+        <div class="diagram-title">IQM vs Mean — a concrete example</div>
+        <p style="font-family: var(--mono); font-size: 0.82rem; color: var(--text-muted); margin: 0.5rem 0;">Scores (8 seeds): [12, 14, 15, 16, 17, 18, 19, 95]</p>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0.5rem 0;"><strong style="color: #f87171;">Mean = 25.75</strong> — wildly inflated by the single lucky 95</p>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0.5rem 0;"><strong style="color: var(--accent3);">IQM = 16.5</strong> — drops the 12,14 (bottom 25%) and 19,95 (top 25%), averages 15,16,17,18</p>
+      </div>
+
+      <h2 id="bootstrap">Bootstrap confidence intervals</h2>
+      <p>A point estimate (like "IQM = 16.5") tells you nothing about uncertainty. Is the true IQM between 14 and 19, or between 10 and 30? You need a <strong>confidence interval</strong>.</p>
+      <p>The traditional approach requires assumptions about the distribution of your data (e.g., normality). Bootstrap CIs make <strong>no such assumptions</strong>. Here's how they work:</p>
+      <ol style="margin: 0.75rem 0 1rem 1.5rem; color: var(--text-muted); font-size: 0.95rem; line-height: 1.8;">
+        <li>Take your N scores (say, 10 seed runs)</li>
+        <li>Draw N samples <em>with replacement</em> from those scores — this is one "bootstrap sample"</li>
+        <li>Compute the IQM of that bootstrap sample</li>
+        <li>Repeat 1,000–10,000 times</li>
+        <li>Sort the resulting IQMs; the 2.5th and 97.5th percentiles are your 95% CI</li>
+      </ol>
+      <p>"With replacement" means the same seed score can appear multiple times in one bootstrap sample — this simulates the variability you'd see if you ran more seeds.</p>
+      <div class="callout callout-key">
+        <p><strong>How to read a result:</strong> "IQM = +2.3% [+0.6, +3.4]" means the point estimate is +2.3%, and we're 95% confident the true value lies between +0.6% and +3.4%. If the CI doesn't contain 0, we have evidence the effect is real. If it does, it might be noise.</p>
+      </div>
+
+      <h2 id="preregister">Pre-registration</h2>
+      <p><strong>Pre-registration</strong> means writing down your hypotheses <em>before</em> running the experiment. This might sound obvious, but it matters enormously.</p>
+      <p>Without pre-registration, it's easy to unconsciously fool yourself. You run 10 arm comparisons, one of them looks interesting, and you write up a story about why that arm was always the interesting one. This is called <strong>HARKing: Hypothesizing After Results are Known</strong>.</p>
+      <p>The napkin series enforces a strict discipline: every experiment's README contains a "Hypotheses" section written <em>before the sweep ran</em>. Then results are reported against those pre-registered predictions — including when the predictions were wrong. Wrong predictions are not buried.</p>
+      <div class="callout callout-note">
+        <p><strong>Example:</strong> napkin-returns pre-registered that on delayed reward, GAE would "buy little." The actual result: GAE actively made things <em>worse</em>, collapsing to 14.8 against REINFORCE's 40.0. This prediction was wrong — and it was reported as wrong, not quietly reframed.</p>
+      </div>
+
+      <h2 id="ties">Ties are results</h2>
+      <p>This is perhaps the most important methodological rule: <strong>overlapping confidence intervals mean "we couldn't tell" — that IS the result</strong>, not a failure to find one.</p>
+      <p>If arm A scores 12.0 [9.9, 14.0] and arm B scores 12.4 [10.6, 14.7], those CIs overlap substantially. The honest conclusion is "we cannot separate A and B." NOT "B is better because 12.4 > 12.0."</p>
+      <p>The napkin rule: <em>ties reported as ties</em>. This protects against over-interpreting noisy results and leads to better science.</p>
+
+      <h2 id="recipe">The napkin recipe</h2>
+      <p>Put it all together, and here's the recipe every napkin experiment follows:</p>
+      <div class="ladder">
+        <div class="ladder-rung">
+          <div class="ladder-label">Step 1</div>
+          <div class="ladder-desc">Write hypotheses in the README <em>before</em> running anything</div>
+        </div>
+        <div class="ladder-rung">
+          <div class="ladder-label">Step 2</div>
+          <div class="ladder-desc">Run N ≥ 5 seeds per condition (usually 10 or 20)</div>
+        </div>
+        <div class="ladder-rung">
+          <div class="ladder-label">Step 3</div>
+          <div class="ladder-desc">Compute IQM (not mean) across seeds</div>
+        </div>
+        <div class="ladder-rung">
+          <div class="ladder-label">Step 4</div>
+          <div class="ladder-desc">Compute 95% bootstrap CIs (hand-rolled in ~20 lines of code)</div>
+        </div>
+        <div class="ladder-rung">
+          <div class="ladder-label">Step 5</div>
+          <div class="ladder-desc">Report results against pre-registered hypotheses, including wrong ones</div>
+        </div>
+        <div class="ladder-rung">
+          <div class="ladder-label">Step 6</div>
+          <div class="ladder-desc">If CIs overlap → report a tie. No ranking of tied results.</div>
+        </div>
+      </div>
+
+      <div class="qa-section">
+        <div class="qa-section-title">Q&amp;A</div>
+
+    <div class="qa-item">
+      <button class="qa-q">
+        <span class="qa-q-text">Why 95% and not 99% confidence intervals?</span>
+        <span class="qa-chevron">▼</span>
+      </button>
+      <div class="qa-a"><p>Convention, mostly. A 95% CI means: if you repeated this experiment many times, 95% of the computed intervals would contain the true value. 99% would give wider (more conservative) intervals. The napkin experiments use 95% as the standard — enough to flag real effects, not so tight that genuine signals get dismissed.</p></div>
+    </div>
+    <div class="qa-item">
+      <button class="qa-q">
+        <span class="qa-q-text">If I run 20 seeds and the CIs overlap, doesn't running 100 seeds fix it?</span>
+        <span class="qa-chevron">▼</span>
+      </button>
+      <div class="qa-a"><p>Sometimes. Larger sample sizes narrow the CIs, potentially separating effects that overlapped before. But if two methods are genuinely tied — meaning the true difference is zero — no amount of seeds will separate them; you'll just get narrower CIs around 0. More seeds reveal whether the effect is real, they can't manufacture one that isn't.</p></div>
+    </div>
+    <div class="qa-item">
+      <button class="qa-q">
+        <span class="qa-q-text">What's the difference between a p-value and a confidence interval?</span>
+        <span class="qa-chevron">▼</span>
+      </button>
+      <div class="qa-a"><p>A p-value asks 'assuming no effect, how surprising is this result?' A confidence interval asks 'what range of effect sizes is consistent with our data?' The napkin experiments use CIs rather than p-values because CIs directly communicate the size and uncertainty of the effect, which is more useful for deciding whether something is worth pursuing.</p></div>
+    </div>
+    <div class="qa-item">
+      <button class="qa-q">
+        <span class="qa-q-text">Why does pre-registration matter if you're not publishing in a journal?</span>
+        <span class="qa-chevron">▼</span>
+      </button>
+      <div class="qa-a"><p>It disciplines your own thinking. Without it, it's very easy to run an experiment, see an unexpected result, construct a story about why it was the 'real' question all along, and convince yourself you discovered something. Pre-registration forces you to notice when reality surprised you — which is often the most informative outcome.</p></div>
+    </div>
+    <div class="qa-item">
+      <button class="qa-q">
+        <span class="qa-q-text">Why IQM specifically? Why not median?</span>
+        <span class="qa-chevron">▼</span>
+      </button>
+      <div class="qa-a"><p>Median drops all information except the middle value. IQM uses the middle 50% of scores, preserving more signal while still being robust to outliers. It's a good balance: more informative than median, less sensitive to lucky/unlucky runs than mean. The RL benchmark community (Agarwal et al. 2021) popularized IQM for this reason.</p></div>
+    </div>
+      </div>
+      <div class="tut-nav-bar">
+        <span></span>
+        <a href="t02-policy-gradients.html" class="tut-nav-btn primary">Tutorial 02: Policy Gradient Ladder →</a>
+      </div>
+    </div>
+  </div>
+</div>
+<footer class="footer">
+  <div class="container"><p>Napkin Tutorials — built to make the experiments legible.</p></div>
+</footer>
+<script src="nav.js"></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The 100k Challenge — Neural Nets in 100,000 Bytes — Napkin Tutorials</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+<nav class="nav"><div class="nav-inner"><a href="index.html" class="nav-logo">🧻 Napkin Tutorials</a><div class="nav-links"><a href="index.html" class="nav-link">Home</a></div></div></nav>
+<div class="container">
+  <div class="tut-header">
+    <div class="tut-breadcrumb"><a href="index.html">Home</a> / The 100k Challenge — Neural Nets in 100,000 Bytes</div>
+    <div class="tut-badge tag-rl">Self-Play + Compression</div>
+    <h1>The 100k Challenge — Neural Nets in 100,000 Bytes</h1>
+    <p class="subtitle">Self-play training, int8 quantization, and base85 encoding — fitting a neural network and all its weights into a single C++ source file under a hard 100,000-byte limit, then climbing public bot ladders.</p>
+    <div class="tut-meta"><div class="tut-meta-item"><strong>Read time:</strong> ~25 min</div><div class="tut-meta-item"><strong>Repo:</strong> <a class="tut-repo" href="https://github.com/arose26/napkin-100k-tictac" target="_blank" rel="noopener">napkin-100k-tictac</a><a class="tut-repo" href="https://github.com/arose26/napkin-100k-connect4" target="_blank" rel="noopener">napkin-100k-connect4</a></div></div>
+  </div>
+  <div class="tut-layout">
+    <nav class="tut-toc"><div class="tut-toc-title">Contents</div><a href="#the-constraint">The 100k constraint</a>
+<a href="#quantization">Quantization: float32 → int8</a>
+<a href="#base85">Base85 encoding</a>
+<a href="#self-play">Self-play training</a>
+<a href="#results">Leaderboard results</a>
+<a href="#games">The games</a></nav>
+    <div class="tut-content">
+
+      <h2 id="the-constraint">The 100,000-byte constraint</h2>
+      <p>CodinGame is a competitive programming platform where bots compete in real-time strategy games. It has one universal submission constraint: <strong>source code cannot exceed 100,000 bytes</strong>.</p>
+      <p>This 100k limit isn't just about code. A trained neural network's weights must also be included — packed directly into the source file. That means the entire bot (game logic, neural network inference, search algorithm, and network weights) must fit in 100,000 bytes of text.</p>
+      <div class="diagram">
+        <div class="diagram-title">Budget arithmetic</div>
+        <p style="font-family: var(--mono); font-size: 0.82rem; color: var(--text-muted); text-align: left; margin: 0.5rem 0;">100,000 bytes   hard cap</p>
+        <p style="font-family: var(--mono); font-size: 0.82rem; color: var(--text-muted); text-align: left; margin: 0.5rem 0;">-  ~6,000       C++ inference harness + search</p>
+        <p style="font-family: var(--mono); font-size: 0.82rem; color: var(--text-muted); text-align: left; margin: 0.5rem 0;">----------</p>
+        <p style="font-family: var(--mono); font-size: 0.82rem; color: var(--text-muted); text-align: left; margin: 0.5rem 0;">~94,000         for weights</p>
+        <p style="font-family: var(--mono); font-size: 0.82rem; color: var(--text-muted); text-align: left; margin: 0.5rem 0;">/  1.25         base85 chars per int8 weight</p>
+        <p style="font-family: var(--mono); font-size: 0.82rem; color: var(--text-muted); text-align: left; margin: 0.5rem 0;">----------</p>
+        <p style="font-family: var(--mono); font-size: 0.82rem; color: var(--text-muted); text-align: left; margin: 0.5rem 0;">~75,000         weights affordable</p>
+      </div>
+
+      <h2 id="quantization">Quantization: float32 → int8</h2>
+      <p>A float32 weight takes 4 bytes. An int8 weight takes 1 byte — 4× more compact. <strong>Quantization</strong> converts the float32 weights of a trained network to int8:</p>
+      <pre><code>int8_weight = round(float32_weight / scale)
+
+where scale = max(|weights|) / 127</code></pre>
+      <p>You lose some precision (256 values instead of millions), but well-trained networks are surprisingly robust to this — the weights span a limited range and the rounding error is small compared to the signal.</p>
+      <p>Before quantizing, the network is trained in float32 as usual. After quantizing, the int8 weights are verified to still produce sensible Q-values and policies on held-out positions.</p>
+
+      <h2 id="base85">Base85 encoding</h2>
+      <p>Int8 values are integers from −128 to 127. To embed them in a C++ source file (which is ASCII text), they need to be encoded as printable characters. <strong>Base85</strong> maps every 4 bytes of binary data to 5 printable ASCII characters — a 1.25× expansion in size.</p>
+      <pre><code>4 int8 bytes → 5 ASCII characters
+75,200 int8 weights → 94,000 ASCII characters in the source file</code></pre>
+      <p>At runtime, the C++ code decodes the base85 string back to int8 weights and loads them into the network. The entire decode + inference runs in the time limit of the game.</p>
+
+      <h2 id="self-play">Self-play training</h2>
+      <p>There's no labeled data for board games — you can't look up "what's the best move here." Instead, the network is trained by <strong>self-play</strong>: the network plays against itself, and the game outcomes provide training signal.</p>
+      <p>Two training targets come from self-play:</p>
+      <ul style="margin: 0.75rem 0 1rem 1.5rem; color: var(--text-muted); font-size: 0.95rem; line-height: 1.8;">
+        <li><strong>Value target:</strong> Did the player who made this move win (+1), lose (−1), or draw (0)? The value head learns to predict game outcome from position.</li>
+        <li><strong>Policy target:</strong> Softmax of Q-values from a shallow minimax search. The policy head learns to order moves by quality.</li>
+      </ul>
+      <p>At inference: iterative-deepening negamax with alpha-beta pruning, where the <strong>value head scores search leaves</strong> and the <strong>policy head orders moves</strong>. No hand-tuned evaluation function — the net provides all the heuristics.</p>
+
+      <h2 id="results">Results on the leaderboard</h2>
+      <div class="ladder">
+        <div class="ladder-rung">
+          <div class="ladder-label">tictac</div>
+          <div class="ladder-desc">Ultimate Tic-Tac-Toe — 66,752 int8 weights in 95,891 bytes</div>
+          <div class="ladder-score" style="color: var(--accent3);">Rank 1,017/10,071</div>
+        </div>
+        <div class="ladder-rung">
+          <div class="ladder-label">connect4</div>
+          <div class="ladder-desc">Connect 4 (7×9 + STEAL rule) — 67,952 weights in 98,373 bytes</div>
+          <div class="ladder-score" style="color: var(--accent3);">Rank 34/926</div>
+        </div>
+      </div>
+      <p>Connect 4 reached top 3.7% — top league, sharing it with the #1 bot. Both results are on live arenas, against all comers, using a network trained in under 90 minutes on one laptop GPU.</p>
+      <div class="callout callout-note">
+        <p><strong>The scientific method applied:</strong> Both repos pre-register hypotheses about how much self-play helps (how far strength scales with training games). The connect4 result includes an honest finding: 6× the self-play bought only ~0.085 Elo, and the pre-registered prediction (H4) was not met.</p>
+      </div>
+
+      <h2 id="games">The games</h2>
+      <p><strong>Ultimate Tic-Tac-Toe:</strong> A 3×3 grid of 3×3 tic-tac-toe boards. Each move determines which board your opponent must play in next. Win three boards in a row to win the game. Vastly more complex than standard tic-tac-toe, with 10,070 ranked bots competing.</p>
+      <p><strong>Connect 4 (7×9 + STEAL):</strong> CodinGame's variant uses a 7×9 board (vs the standard 7×6) and adds the STEAL rule: the second player's first move can repaint the first player's chip as their own. This makes the opening a bid — and requires the agent to handle a unique action (−2) not present in standard connect 4.</p>
+
+      <div class="qa-section"><div class="qa-section-title">Q&amp;A</div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Why int8 and not int4 or binary?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>int8 gives 256 distinct values, which is enough to represent network weights with tolerable precision at typical weight magnitudes. int4 (16 values) causes more quality degradation and requires more careful quantization-aware training. Binary (1-bit) requires completely different training approaches (BinaryConnect, etc.). int8 hits the sweet spot: 4× compression with manageable quality loss and simple decode logic.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">What is alpha-beta pruning?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Alpha-beta is an optimization for minimax search. Minimax evaluates all possible game continuations; alpha-beta prunes branches that can't possibly affect the result. If we know the maximizing player can achieve score X, we prune any branch where the minimizing player can force a score below X — the maximizer would never choose that branch. In practice, alpha-beta prunes roughly half the tree, allowing 2× deeper search in the same time.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Why is the STEAL rule interesting from an ML perspective?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>STEAL is a pie rule: the second player can take the first player's opening move. This forces the first player to make an opening that isn't too good — if it were, the second player would steal it. It changes the game theory of the opening significantly. For the ML agent, it adds an action (−2) that's only valid on the second player's first move — a context-dependent action space that the network must handle.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">How do you verify the base85 decode is correct?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Round-trip test: encode the int8 weights to base85, decode them back, and assert they are bit-identical to the originals. Also selfcheck: feed a test position through both the Python float32 network and the decoded int8 C++ network, and assert the top-ranked move is the same. Small numerical differences are expected; the policy output (which move to make) should be stable.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Could you use a larger model and compress it more aggressively?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>You'd need much more aggressive quantization (int4 or binary), which requires quantization-aware training — the model is fine-tuned with the quantization noise explicitly modeled during the forward pass. For these arenas, the 75k weight budget is large enough that a well-trained 68k int8 network competes effectively. The constraint is more about fitting the inference code + weights than about model expressivity.</p></div></div></div>
+      <div class="tut-nav-bar"><a href="t08-trading.html" class="tut-nav-btn">← Tutorial 08</a><span></span></div>
+    </div>
+  </div>
+</div>
+<footer class="footer"><div class="container"><p>Napkin Tutorials — built to make the experiments legible.</p></div></footer>
+<script src="nav.js"></script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Transformers — From Doodles to Molecules — Napkin Tutorials</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+<nav class="nav"><div class="nav-inner"><a href="index.html" class="nav-logo">🧻 Napkin Tutorials</a><div class="nav-links"><a href="index.html" class="nav-link">Home</a></div></div></nav>
+<div class="container">
+  <div class="tut-header">
+    <div class="tut-breadcrumb"><a href="index.html">Home</a> / Transformers — From Doodles to Molecules</div>
+    <div class="tut-badge tag-gen">Generative Models</div>
+    <h1>Transformers — From Doodles to Molecules</h1>
+    <p class="subtitle">Decoder-only transformers from scratch: how attention works, why representation beats parameters, and a 2x2 experiment showing that switching molecular notation does more than 6x scaling.</p>
+    <div class="tut-meta"><div class="tut-meta-item"><strong>Read time:</strong> ~35 min</div><div class="tut-meta-item"><strong>Repo:</strong> <a class="tut-repo" href="https://github.com/arose26/napkin-molecules" target="_blank" rel="noopener">napkin-molecules</a></div></div>
+  </div>
+  <div class="tut-layout">
+    <nav class="tut-toc"><div class="tut-toc-title">Contents</div><a href="#attention">Attention mechanism</a>
+<a href="#decoder-only">Decoder-only transformers</a>
+<a href="#doodles">napkin-doodles: pixels vs strokes</a>
+<a href="#molecules">napkin-molecules: SMILES vs SELFIES</a>
+<a href="#mol-results">Results: notation beats parameters</a></nav>
+    <div class="tut-content">
+
+      <h2 id="attention">Attention: the core mechanism</h2>
+      <p>A transformer's key innovation is <strong>self-attention</strong>: every element of a sequence can attend to every other element, learning which relationships matter for the task.</p>
+      <p>For a sequence of tokens [t_1, t_2, ..., t_n], each token is projected to three vectors:</p>
+      <pre><code>Q = W_Q · x  (Query: "what am I looking for?")
+K = W_K · x  (Key:   "what do I offer?")
+V = W_V · x  (Value: "what's my content?")</code></pre>
+      <p>Attention scores between tokens i and j:</p>
+      <pre><code>score(i, j) = softmax(Q_i · K_j / sqrt(d_k))
+
+Output_i = sum_j  score(i, j) · V_j</code></pre>
+      <p>Each output is a weighted sum of all values, where the weights are attention scores. High score → token j contributes more to token i's representation.</p>
+      <div class="callout callout-note">
+        <p><strong>Multi-head attention</strong> runs H independent attention operations in parallel (with different Q, K, V projections), then concatenates the results. Each head can learn to attend to different relationship types.</p>
+      </div>
+
+      <h2 id="decoder-only">Decoder-only transformers</h2>
+      <p>Both napkin-doodles and napkin-molecules use a <strong>decoder-only transformer</strong> — the GPT architecture. The key feature: <strong>causal masking</strong>. Each token can only attend to itself and tokens that came before it (not future tokens).</p>
+      <p>This makes the transformer <strong>autoregressive</strong>: it generates tokens one at a time, conditioning each new token on all previous tokens. Training: predict the next token given all previous ones. Sampling: generate tokens one at a time, feeding each prediction back as input.</p>
+      <pre><code>Input:  [BOS, cat, sat, on, ...]
+Target: [cat, sat, on, mat, ...]
+
+Loss: cross-entropy at every position</code></pre>
+
+      <h2 id="doodles">napkin-doodles: pixels vs strokes</h2>
+      <p>Google's QuickDraw dataset contains millions of human doodles. Each doodle exists in two forms:</p>
+      <ul style="margin: 0.75rem 0 1rem 1.5rem; color: var(--text-muted); font-size: 0.95rem; line-height: 1.8;">
+        <li><strong>Pixels:</strong> a 28×28 raster image — 784 binary tokens in raster-scan order</li>
+        <li><strong>Strokes:</strong> ~200 (dx, dy, pen-up/down) tokens in the order they were drawn</li>
+      </ul>
+      <p>Both encodings represent the <em>same drawing</em>. A fair question: which does a fixed transformer architecture learn from better?</p>
+      <p>Arms: pixels token sequence (arm A), stroke sequence (arm B), and stroke with <em>shuffled order</em> (arm B') — same picture, but the stroke tokens are randomly permuted. Shuffling tests whether B's advantage (if any) comes from the sparse encoding or from the temporal drawing order.</p>
+      <p>Scored by an independently trained doodle classifier: "of N generated cats, how many does the classifier call a cat?"</p>
+
+      <h2 id="molecules">napkin-molecules: SMILES vs SELFIES</h2>
+      <p>Molecules can be represented as strings. Two notations:</p>
+      <div class="diagram">
+        <div class="diagram-title">SMILES vs SELFIES — what they look like</div>
+        <p style="font-family: var(--mono); font-size: 0.8rem; color: var(--text-muted); margin: 0.4rem 0;"><strong>SMILES:</strong> CC(=O)Oc1ccccc1C(=O)O  (aspirin)</p>
+        <p style="font-family: var(--mono); font-size: 0.8rem; color: var(--text-muted); margin: 0.4rem 0;"><strong>SELFIES:</strong> [C][C][=Branch1][C][=O][O][c1ccccc1][C][=O][O]  (same)</p>
+      </div>
+      <p><strong>SMILES</strong> (Simplified Molecular Input Line Entry System): a compact string, but most random SMILES strings are not valid molecules. A model that generates "mostly valid" SMILES has actually learned something about chemical rules — but some generated strings will always be garbage.</p>
+      <p><strong>SELFIES</strong> (Self-Referencing Embedded Strings): designed so that <em>any</em> SELFIES string encodes a valid molecule. The grammar guarantees validity. The trade-off: SELFIES strings are 4.6× longer in characters (though similar in structural-unit tokens).</p>
+      <p>The 2×2 experiment: {SMILES, SELFIES} × {small (1.79M params), large (10.68M params)}.</p>
+
+      <h2 id="mol-results">Results: notation beats parameters</h2>
+      <table class="result-table">
+        <tr><th>Model</th><th>Validity</th><th>Uniqueness</th><th>Novelty</th></tr>
+        <tr><td>smiles_small</td><td>0.9024</td><td>0.9937</td><td>0.7808</td></tr>
+        <tr><td>smiles_large</td><td>0.9317</td><td>0.9938</td><td>0.7331</td></tr>
+        <tr><td class="winner">selfies_small</td><td class="winner">1.0000</td><td>0.9944</td><td class="winner">0.8271</td></tr>
+        <tr><td>selfies_large</td><td>1.0000</td><td>0.9954</td><td>0.7550</td></tr>
+      </table>
+      <p>Key findings:</p>
+      <ul style="margin: 0.75rem 0 1rem 1.5rem; color: var(--text-muted); font-size: 0.95rem; line-height: 1.8;">
+        <li><strong>Notation beats parameters.</strong> Switching SMILES → SELFIES at the same model size buys +6.3 validity points. Multiplying parameters by 6 (small → large) buys only +2.9. The cheap change wins.</li>
+        <li><strong>Scale costs novelty.</strong> The large SELFIES model (0.7550 novelty) is worse than the small one (0.8271). More parameters → more memorization of training data → less novel output.</li>
+        <li><strong>Perfect validity is not perfect coverage.</strong> SELFIES guarantees valid molecules but not molecules inside the training distribution's molecular weight range. ~10% of generated molecules have MW outside [250, 350] — a property the standard metrics (validity, uniqueness, novelty) don't catch.</li>
+      </ul>
+      <div class="callout callout-key">
+        <p><strong>The meta-lesson:</strong> How you represent your data can matter more than model size. The best "improvement" was free — just change the notation. The expensive improvement (6× parameters) was less effective and created a novelty regression.</p>
+      </div>
+
+      <div class="qa-section"><div class="qa-section-title">Q&amp;A</div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Why divide by sqrt(d_k) in the attention score?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Without scaling, the dot products Q·K grow in magnitude as d_k (the dimension of Q and K) increases. Large dot products push the softmax into near-saturation, where gradients vanish. Dividing by sqrt(d_k) keeps the dot products in a reasonable range regardless of dimension, maintaining healthy gradient flow.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">What are 'pre-norm' and 'post-norm' transformers?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>The layer normalization can be applied before or after each sub-layer (attention, MLP). napkin-molecules uses pre-norm (normalize before attention), which is more stable during training. Post-norm was in the original 'Attention Is All You Need' paper; pre-norm became standard in GPT-style models because it avoids the gradient explosion that can occur with post-norm during early training.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">What is KV caching and how does it speed up sampling?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>During autoregressive generation, at each new token you need K and V for all previous tokens. Without caching, you'd recompute them from scratch each time — O(n²) work for a sequence of n tokens. KV caching stores K and V for all previous positions; at each new step, you only compute K and V for the latest token and append them to the cache. This reduces generation cost from O(n²) to O(n).</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Why are SELFIES strings 4.6× longer in characters?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>SELFIES uses bracket notation for every 'symbol' (like [C], [=C], [O]), which are longer to write but more semantically meaningful. A carbon atom in SMILES is just 'C' (1 character); in SELFIES it might be '[C]' (3 characters). However, at the structural-unit level (one token per chemical concept), both notations are nearly the same length — napkin-molecules tokenizes at this level so the comparison is fair in terms of sequence length.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">What does 'tied embeddings' mean?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>The embedding matrix (maps token IDs to vectors) and the output projection matrix (maps final hidden states to logit scores for each token) share the same weights. This reduces parameters and often improves performance because the output space and input space are the same vocabulary — it makes sense for 'similar tokens' to be similar in both the embedding and output space.</p></div></div></div>
+      <div class="tut-nav-bar"><a href="t05-world-models.html" class="tut-nav-btn">← Tutorial 05</a><a href="t07-diffusion.html" class="tut-nav-btn primary">Tutorial 07: Diffusion Models →</a></div>
+    </div>
+  </div>
+</div>
+<footer class="footer"><div class="container"><p>Napkin Tutorials — built to make the experiments legible.</p></div></footer>
+<script src="nav.js"></script>
+</body>
+</html>

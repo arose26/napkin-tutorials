@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Policy Gradient Ladder — Napkin Tutorials</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-orbs">
+  <div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div>
+</div>
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">🧻 Napkin Tutorials</a>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link">Home</a>
+    </div>
+  </div>
+</nav>
+<div class="container">
+  <div class="tut-header">
+    <div class="tut-breadcrumb"><a href="index.html">Home</a> / The Policy Gradient Ladder</div>
+    <div class="tut-badge tag-rl">Reinforcement Learning</div>
+    <h1>The Policy Gradient Ladder</h1>
+    <p class="subtitle">REINFORCE → baseline → GAE → data reuse → PPO, built one rung at a time. The surprise: the boring ingredient does 6× the work of the famous ones.</p>
+    <div class="tut-meta">
+      <div class="tut-meta-item"><strong>Read time:</strong> ~35 min</div><div class="tut-meta-item"><strong>Repo:</strong> <a class="tut-repo" href="https://github.com/arose26/napkin-returns" target="_blank" rel="noopener">napkin-returns</a></div>
+    </div>
+  </div>
+  <div class="tut-layout">
+    <nav class="tut-toc">
+      <div class="tut-toc-title">Contents</div>
+      <a href="#rl-basics">RL basics</a>
+<a href="#reinforce">REINFORCE</a>
+<a href="#baseline">Value baseline</a>
+<a href="#gae">GAE</a>
+<a href="#reuse">Data reuse</a>
+<a href="#ppo">PPO & the clip</a>
+<a href="#results">What the experiment found</a>
+<a href="#delayed">Delayed reward</a>
+    </nav>
+    <div class="tut-content">
+
+      <h2 id="rl-basics">RL basics in 5 minutes</h2>
+      <p>Reinforcement Learning (RL) is about an <strong>agent</strong> learning to act in an <strong>environment</strong> by trial and error. At each step:</p>
+      <ol style="margin: 0.75rem 0 1rem 1.5rem; color: var(--text-muted); font-size: 0.95rem; line-height: 1.8;">
+        <li>The environment gives the agent an <strong>observation</strong> (e.g., the position of a pole)</li>
+        <li>The agent picks an <strong>action</strong> (e.g., push cart left or right)</li>
+        <li>The environment returns a <strong>reward</strong> (e.g., +1 for each step the pole stays up)</li>
+        <li>Repeat until the episode ends</li>
+      </ol>
+      <p>The agent's <strong>policy</strong> is a function from observations to actions. Learning means adjusting the policy to get more reward over time.</p>
+      <p>In <strong>CartPole</strong> — the environment used by napkin-returns — the goal is to balance a pole on a cart for as long as possible. Each step the pole stays up gives +1 reward. Maximum possible score: 500 steps.</p>
+
+      <h2 id="reinforce">REINFORCE: the simplest policy gradient</h2>
+      <p>REINFORCE is the oldest and most direct policy gradient algorithm. The core idea: <em>if an action led to high return, make it more likely; if it led to low return, make it less likely.</em></p>
+      <p>The policy is a neural network outputting action probabilities. We update its weights using the gradient:</p>
+      <pre><code>∇θ J ≈ Σ_t  G_t · ∇θ log π(a_t | s_t)
+
+where:
+  G_t = total future reward from step t (the "return")
+  π(a_t | s_t) = probability of action a_t in state s_t</code></pre>
+      <p>Intuitively: <code>∇θ log π</code> is the direction to push the weights to make action <code>a_t</code> more likely. Multiplying by <code>G_t</code> says "push more in that direction when return was high."</p>
+      <div class="callout callout-note">
+        <p><strong>What is G_t?</strong> If the episode gave rewards [1, 1, 1, ..., 1, 0] (pole fell on the last step), G_0 is the sum of all future rewards from step 0. Often discounted: G_t = r_t + γ·r_{t+1} + γ²·r_{t+2} + ... where γ ≈ 0.99 down-weights distant rewards.</p>
+      </div>
+      <p>REINFORCE's weakness: <strong>high variance</strong>. Returns G_t fluctuate wildly between episodes. This makes learning slow and unstable.</p>
+
+      <h2 id="baseline">Value baseline: the first fix</h2>
+      <p>Variance in REINFORCE comes from using raw returns. The fix: subtract a <strong>baseline</strong> from G_t before using it to weight the gradient.</p>
+      <pre><code>∇θ J ≈ Σ_t  (G_t - b(s_t)) · ∇θ log π(a_t | s_t)</code></pre>
+      <p>The baseline doesn't change what actions get reinforced on average (any baseline with zero expected value works mathematically), but it <em>reduces the variance</em>.</p>
+      <p>The most common baseline: a learned <strong>value function V(s)</strong>, which predicts the expected future return from state s. Then <code>G_t - V(s_t)</code> is the <strong>advantage</strong>: "how much better was this action than what we'd typically expect?"</p>
+      <div class="callout callout-warn">
+        <p><strong>napkin-returns' design choice:</strong> All arms (including REINFORCE) normalize advantages within each batch to zero mean and unit variance. This hands REINFORCE a free batch-constant baseline. The +baseline rung therefore measures what a <em>state-dependent</em> V(s) adds, not what "any baseline" adds.</p>
+      </div>
+
+      <h2 id="gae">GAE: generalized advantage estimation</h2>
+      <p>Using full Monte Carlo returns G_t has high variance. Using just one-step TD (r_t + γV(s_{t+1}) - V(s_t)) has low variance but high <strong>bias</strong> (because V is imperfect).</p>
+      <p>GAE (Schulman et al. 2015) interpolates between the two with a parameter λ ∈ [0, 1]:</p>
+      <pre><code>A_t^GAE = Σ_{l=0}^{∞} (γλ)^l · δ_{t+l}
+
+where δ_t = r_t + γV(s_{t+1}) - V(s_t)  (1-step TD error)</code></pre>
+      <p>At λ=1: full Monte Carlo returns (high variance, low bias). At λ=0: 1-step TD (low variance, high bias). λ=0.95 (the napkin default) is a common sweet spot.</p>
+      <p>GAE's key advantage: it uses bootstrapping (V(s_{t+1})) to reduce variance without fully committing to a single-step estimate.</p>
+
+      <h2 id="reuse">Data reuse: the boring ingredient that wins</h2>
+      <p>REINFORCE, baseline, and GAE are all <strong>on-policy</strong>: after collecting one rollout, you update the policy once and throw the data away. The reason: after updating the policy, the old data was collected by a <em>different</em> policy, so it's no longer valid.</p>
+      <p>But what if you could safely reuse each batch of data for multiple gradient updates? You'd get more learning per environment step — the core idea behind PPO.</p>
+      <p>The naive version, which napkin-returns calls <strong>"reuse"</strong>: collect one rollout, run 4 gradient update epochs on it (same data, 4 passes), then collect fresh data. No trust region or clipping — just more epochs.</p>
+      <div class="callout callout-key">
+        <p><strong>This is where the surprise lives.</strong> On dense CartPole reward: REINFORCE with 1 epoch scored ~50. Adding baseline, GAE, etc. moved it to ~52. Adding 4 epochs of reuse jumped it to ~311. <em>A 6× improvement, from one change, that isn't in most textbook treatments.</em></p>
+      </div>
+      <p>Why does this work? Each rollout contains a finite amount of information. With 1 epoch, you take one gradient step on that information and discard it. With 4 epochs, you extract more learning from the same data — fewer wasted samples.</p>
+
+      <h2 id="ppo">PPO: adding a trust region</h2>
+      <p>The risk with reuse: after several gradient updates on the same batch, the policy may have changed so much that the old data is no longer a good estimate of the current policy's behavior. This can cause catastrophic updates.</p>
+      <p>PPO (Proximal Policy Optimization, Schulman et al. 2017) adds a <strong>clip</strong> to prevent this:</p>
+      <pre><code>L_CLIP = E_t [ min(
+  r_t(θ) · A_t,
+  clip(r_t(θ), 1-ε, 1+ε) · A_t
+)]
+
+where r_t(θ) = π_θ(a_t|s_t) / π_θ_old(a_t|s_t)  (probability ratio)</code></pre>
+      <p>The ratio <code>r_t(θ)</code> measures how much the policy has changed. The clip prevents updates that would change it by more than ε (typically 0.2). This is the "trust region."</p>
+      <p><strong>The napkin result on the clip:</strong> it bought nothing measurable on CartPole at 4 epochs. Unclipped reuse scored 310.7, PPO scored 309.4 — a statistical tie. The trust region is insurance that didn't pay out at this scale. (At more epochs or higher learning rates, the story would likely differ.)</p>
+
+      <h2 id="results">What the experiment found</h2>
+      <div class="ladder">
+        <div class="ladder-rung">
+          <div class="ladder-label">reinforce</div>
+          <div class="ladder-desc">Monte Carlo returns, no baseline, 1 epoch</div>
+          <div class="ladder-score">50.3</div>
+        </div>
+        <div class="ladder-rung">
+          <div class="ladder-label">baseline</div>
+          <div class="ladder-desc">+ learned value function V(s)</div>
+          <div class="ladder-score">51.0</div>
+        </div>
+        <div class="ladder-rung">
+          <div class="ladder-label">gae</div>
+          <div class="ladder-desc">+ GAE (λ=0.95) instead of MC returns</div>
+          <div class="ladder-score">52.0</div>
+        </div>
+        <div class="ladder-rung">
+          <div class="ladder-label">reuse</div>
+          <div class="ladder-desc">+ 4 epochs per batch (no clip)</div>
+          <div class="ladder-score" style="color: var(--accent3);">310.7 🔑</div>
+        </div>
+        <div class="ladder-rung">
+          <div class="ladder-label">ppo</div>
+          <div class="ladder-desc">+ ratio clipping (ε=0.2)</div>
+          <div class="ladder-score">309.4</div>
+        </div>
+      </div>
+      <p>The takeaway: three rungs of variance-reduction machinery (baseline, GAE, clipping) together buy about 2 points. One rung of data reuse buys 260 points. The textbook story about variance reduction is, at matched env steps, nearly invisible compared to "take more gradient steps on the data you paid for."</p>
+
+      <h2 id="delayed">Delayed reward: when the ladder breaks</h2>
+      <p>napkin-returns also tested a "delayed" version of CartPole: same physics, but instead of +1 per step, the entire return is paid as a lump at the final step. This tests credit assignment — can the algorithm figure out which early actions caused the eventual outcome?</p>
+      <table class="result-table">
+        <tr><th>Method</th><th>Dense</th><th>Delayed</th></tr>
+        <tr><td>reinforce</td><td>50.3</td><td>40.0</td></tr>
+        <tr><td>baseline</td><td>51.0</td><td>40.6</td></tr>
+        <tr><td class="loser">gae</td><td>52.0</td><td class="loser">14.8 ↓</td></tr>
+        <tr><td>gaev4</td><td>53.1</td><td>21.2</td></tr>
+        <tr><td>reuse</td><td>310.7</td><td>41.6</td></tr>
+        <tr><td>ppo</td><td>309.4</td><td>42.7</td></tr>
+      </table>
+      <p>GAE <em>collapses</em> on delayed reward — it scores 14.8, <strong>worse than no critic at all</strong>. The mechanism: with a terminal lump, GAE's eligibility trace attenuates credit for early actions by (γλ)^k ≈ 0.94^k per step. Early actions see near-zero advantages until V is already accurate — which, early in training, it never is. The resulting gradient noise causes the policy to random-walk away from its initialization.</p>
+      <p>Data reuse recovers the delayed case (41.6) because more value epochs help V(s) bootstrap faster — but even 4 value epochs alone (gaev4 = 21.2) only partially fix it; most of the rescue is on the policy side, not the value side.</p>
+
+      <div class="qa-section">
+        <div class="qa-section-title">Q&amp;A</div>
+
+    <div class="qa-item">
+      <button class="qa-q">
+        <span class="qa-q-text">What does 'on-policy' mean and why does it limit data reuse?</span>
+        <span class="qa-chevron">▼</span>
+      </button>
+      <div class="qa-a"><p>On-policy means the data you train on was collected by the current policy. After you update the policy, the data is 'stale' — it came from a slightly different policy and the probability ratios change. If you reuse stale data too aggressively, your gradient estimate is biased. PPO's clip manages this by limiting how much the policy can change per update, making moderate reuse safe.</p></div>
+    </div>
+    <div class="qa-item">
+      <button class="qa-q">
+        <span class="qa-q-text">Why does GAE use γλ instead of just γ as the discount?</span>
+        <span class="qa-chevron">▼</span>
+      </button>
+      <div class="qa-a"><p>γ discounts future rewards for the expected-return part. λ is GAE's additional blend parameter, controlling the trade-off between bias (low λ, more TD) and variance (high λ, more Monte Carlo). Their product γλ determines how quickly credit attenuates over time for the advantage estimate. At λ=0.95, γλ ≈ 0.94, so an action 20 steps before a reward only gets 0.94^20 ≈ 30% credit.</p></div>
+    </div>
+    <div class="qa-item">
+      <button class="qa-q">
+        <span class="qa-q-text">If reuse is so powerful, why not just use 100 epochs?</span>
+        <span class="qa-chevron">▼</span>
+      </button>
+      <div class="qa-a"><p>Beyond a certain point, reusing data makes things worse. The data was collected under the old policy; after many updates, the current policy is so different that the old data is no longer representative. napkin-trader found a similar pattern in the financial domain — ratio 1, 4, and 8 tied, but the regime where reuse stops helping is experiment-specific.</p></div>
+    </div>
+    <div class="qa-item">
+      <button class="qa-q">
+        <span class="qa-q-text">Why was the 'gaev4' arm added after the main sweep?</span>
+        <span class="qa-chevron">▼</span>
+      </button>
+      <div class="qa-a"><p>When 'reuse' (4 epochs for both policy and value networks) rescued the delayed-reward case, it was unclear whether the rescue came from more value fitting, or more policy gradient steps. gaev4 isolated the value side: 4 value epochs but only 1 policy epoch. It partially recovered (21.2 vs 14.8 baseline) but not nearly to reuse's level (41.6). This showed that most of the rescue was on the policy side — the opposite of what was pre-registered.</p></div>
+    </div>
+    <div class="qa-item">
+      <button class="qa-q">
+        <span class="qa-q-text">What is CartPole and why is it used as the test environment?</span>
+        <span class="qa-chevron">▼</span>
+      </button>
+      <div class="qa-a"><p>CartPole-v1 is a classic RL benchmark where a pole is balanced on a moving cart. It's controlled by pushing the cart left or right. The maximum score is 500 (each step gives +1 reward). It's used because it's fast to simulate (thousands of steps per second), simple enough to understand, but still a meaningful test of learning — a random policy scores around 20-50, leaving plenty of room to measure algorithm differences.</p></div>
+    </div>
+      </div>
+      <div class="tut-nav-bar">
+        <a href="t01-scientific-method.html" class="tut-nav-btn">← Tutorial 01</a>
+        <a href="t03-dqn.html" class="tut-nav-btn primary">Tutorial 03: DQN Bundle →</a>
+      </div>
+    </div>
+  </div>
+</div>
+<footer class="footer">
+  <div class="container"><p>Napkin Tutorials — built to make the experiments legible.</p></div>
+</footer>
+<script src="nav.js"></script>
+</body>
+</html>

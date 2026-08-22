@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Learning from Pixels — Napkin Tutorials</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+<nav class="nav"><div class="nav-inner"><a href="index.html" class="nav-logo">🧻 Napkin Tutorials</a><div class="nav-links"><a href="index.html" class="nav-link">Home</a></div></div></nav>
+<div class="container">
+  <div class="tut-header">
+    <div class="tut-breadcrumb"><a href="index.html">Home</a> / Learning from Pixels</div>
+    <div class="tut-badge tag-rl">Reinforcement Learning</div>
+    <h1>Learning from Pixels</h1>
+    <p class="subtitle">What does raw pixel input cost an RL agent? A mini-Pong experiment with privileged state as the upper bound reveals the true cost — and the unintuitive lesson about frozen random convolutions.</p>
+    <div class="tut-meta"><div class="tut-meta-item"><strong>Read time:</strong> ~25 min</div><div class="tut-meta-item"><strong>Repo:</strong> <a class="tut-repo" href="https://github.com/arose26/napkin-pixels" target="_blank" rel="noopener">napkin-pixels</a><a class="tut-repo" href="https://github.com/arose26/napkin-gamemaster" target="_blank" rel="noopener">napkin-gamemaster</a></div></div>
+  </div>
+  <div class="tut-layout">
+    <nav class="tut-toc"><div class="tut-toc-title">Contents</div><a href="#cnn-basics">CNN basics</a>
+<a href="#framestack">The framestack</a>
+<a href="#state-vs-pixels">State vs pixels design</a>
+<a href="#arms">The five arms</a>
+<a href="#random-conv">The random convolution disaster</a>
+<a href="#ceiling">Pixels as a ceiling</a>
+<a href="#gamemaster">napkin-gamemaster: Atari</a></nav>
+    <div class="tut-content">
+
+      <h2 id="cnn-basics">CNN basics</h2>
+      <p>A <strong>convolutional neural network (CNN)</strong> applies learned filters across an image. Each filter slides over the image, computing a dot product at each position and producing a feature map. Stacking multiple conv layers extracts increasingly abstract features: edges → textures → shapes → objects.</p>
+      <pre><code>Input image (64x64)
+    ↓ Conv layer 1: 16 filters of 8x8, stride 4  → 15x15x16
+    ↓ Conv layer 2: 32 filters of 4x4, stride 2  → 6x6x32
+    ↓ Flatten → 1152
+    ↓ Fully connected → 256
+    ↓ Policy head → action probabilities</code></pre>
+      <p>The key insight: rather than hand-engineering features (like ball position, velocity), we let the CNN <em>learn</em> which features matter from raw pixels.</p>
+
+      <h2 id="framestack">The framestack</h2>
+      <p>A single frame is a snapshot in time. If you're watching a ball, one frame tells you where the ball is, but not which direction it's moving. <strong>Velocity is invisible in a single frame.</strong></p>
+      <p>The standard fix: <strong>framestack</strong>. Instead of feeding one frame to the network, feed the last 4 frames stacked along the channel dimension. Now the network can see both position and motion by comparing positions across frames.</p>
+      <div class="callout callout-key">
+        <p><strong>napkin-pixels proved this is necessary with a theorem, not a hunch.</strong> The selfcheck renders two game states that differ only in ball velocity and confirms the frames are <em>identical</em>. A single-frame policy provably cannot see the ball's direction — and its score (2.49 rally length) confirms the handicap.</p>
+      </div>
+
+      <h2 id="state-vs-pixels">State vs pixels: the experiment design</h2>
+      <p>napkin-pixels uses a mini-Pong environment written from scratch. The key trick: it emits <strong>both observations for every timestep</strong>:</p>
+      <ul style="margin: 0.75rem 0 1rem 1.5rem; color: var(--text-muted); font-size: 0.95rem; line-height: 1.8;">
+        <li><strong>Privileged state:</strong> 5 floats (ball x, y, vx, vy, paddle y) — the agent sees the exact physics</li>
+        <li><strong>Pixels:</strong> a 64×64 rendered frame of the same state</li>
+      </ul>
+      <p>Same physics, same rewards, same seeds. The <em>only</em> difference between arms is what the agent gets to see. This makes the comparison clean: any gap between state and pixel performance is the cost of perception, not environment differences.</p>
+
+      <h2 id="arms">The five arms</h2>
+      <div class="ladder">
+        <div class="ladder-rung"><div class="ladder-label">state</div><div class="ladder-desc">5-float privileged state — the upper bound</div><div class="ladder-score">13.76</div></div>
+        <div class="ladder-rung"><div class="ladder-label">stack4</div><div class="ladder-desc">Last 4 frames, learned convolutions</div><div class="ladder-score">5.83</div></div>
+        <div class="ladder-rung"><div class="ladder-label">recon</div><div class="ladder-desc">stack4 + auxiliary reconstruction loss</div><div class="ladder-score">6.06</div></div>
+        <div class="ladder-rung"><div class="ladder-label">pixels1</div><div class="ladder-desc">Single frame only (velocity invisible)</div><div class="ladder-score" style="color:#fbbf24;">2.49</div></div>
+        <div class="ladder-rung"><div class="ladder-label">random</div><div class="ladder-desc">4-frame stack, frozen random convolutions</div><div class="ladder-score" style="color:#f87171;">0.26</div></div>
+      </div>
+
+      <h2 id="random-conv">The random convolution disaster</h2>
+      <p>The most surprising result: frozen random convolutions scored <strong>0.26</strong> — barely above random play. This was predicted to be "embarrassingly close" to learned convolutions (stack4 = 5.83). The prediction was wrong.</p>
+      <p>The mechanism, in hindsight: the ball is ~9 bright pixels in a 4096-pixel image. A learned convolution learns to track this needle. A <em>random</em> convolution smears the ball's signal across 256 features in an unstructured way. The 256-unit linear head that follows cannot un-smear it — learning a linear function of randomized features doesn't recover the original structure.</p>
+      <div class="callout callout-warn">
+        <p><strong>The folk intuition that failed:</strong> "Nearly linear tasks don't need learned encoders." Mini-Pong's ball-tracking is nearly linear (a scripted tracker using one frame scores −20, same as random). But the lesson is the opposite: sparse, indicator-type observations are <em>exactly</em> where learned encoders earn their keep, because random projections destroy the spatial structure the CNN needs to detect.</p>
+      </div>
+
+      <h2 id="ceiling">Pixels as a ceiling, not a sample tax</h2>
+      <p>The pre-registered prediction: stack4 reaches state-level performance but needs 2–3× more samples. The actual result: at 800k steps, stack4 sits at 42% of state (5.83 vs 13.76) with the gap <em>still widening</em>. This is a different regime, not a delayed copy.</p>
+      <p>The lesson napkin-gamemaster inherited: "plan for the pixels regime, don't extrapolate from the state one." When you move from a privileged-state baseline to pixel observations, you're not just adding a sample-efficiency tax — you may be entering a fundamentally different performance regime.</p>
+
+      <h2 id="gamemaster">napkin-gamemaster: on Atari Pong</h2>
+      <p>napkin-gamemaster applied these lessons to real Atari Pong via the ALE emulator and asked: which of the pixels lessons survive?</p>
+      <p>The arms (PPO, 3 seeds each): <code>full</code> (framestack 4), <code>no-reuse</code> (1 epoch), <code>no-stack</code> (single frame), <code>no-motion</code> (4 copies of 1 frame).</p>
+      <p>The key finding: <strong>removing the framestack made learning start 40% faster</strong> — the opposite of napkin-pixels' prediction. The mechanism: Atari's deflicker step max-pools the last two raw frames, which already encodes the ball's displacement into a single frame. The "stack" in Atari wasn't adding motion information; it was adding noise.</p>
+      <div class="callout callout-note">
+        <p><strong>What "data reuse is load-bearing" survived exactly:</strong> The <code>no-reuse</code> arm (1 PPO epoch instead of 4) <em>never learned to play Pong at all</em> — 0 of 3 runs left the floor. The lesson from napkin-returns transferred perfectly to real Atari.</p>
+      </div>
+
+      <div class="qa-section"><div class="qa-section-title">Q&amp;A</div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Why is the framestack usually 4 frames?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Historical convention from DeepMind's original DQN paper on Atari. 4 frames at 4-frame skip gives 60ms of history — enough to infer velocity for most games. It's a reasonable default but not a law: napkin-pixels' mini-Pong uses different frame rates and ball speeds, and the optimal framestack depth is task-dependent.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">What is an auxiliary reconstruction loss?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>An extra training signal that asks the encoder to reconstruct its input from the latent representation. The idea: a representation good enough to reconstruct the image should also be good enough for control. In practice, reconstruction targets every pixel equally, but control only cares about a few (ball position, paddle). napkin-pixels found it's a wash on mini-Pong — neither helping nor hurting.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">How did napkin-pixels 'prove' velocity is invisible in one frame?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>It renders two game states that are identical in position but differ only in ball velocity, and asserts the resulting frames are pixel-identical. This is a provable property of the renderer: since velocity doesn't change position, the frame is the same regardless of velocity. Any agent that only sees one frame therefore has exactly zero bits of information about velocity.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">What is the deflicker step in Atari preprocessing?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Real Atari games flicker sprites between frames (a hardware trick to render more objects than the video chip could display at once). Max-pooling the last two raw frames removes the flicker by taking the maximum pixel value across both. The side effect napkin-gamemaster discovered: this also creates a smeared union of the ball's two positions, encoding ~1 frame of motion into a single 'deflickered' frame.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Why did napkin-gamemaster run only 3 seeds per arm instead of 10?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>GPU and time budget. Training one run on Atari Pong requires 1.5M+ environment steps, which takes ~20 minutes on a 6GB GPU. 3 seeds per arm is enough to distinguish 'never learns' from 'sometimes learns' and to observe onset ordering — but it's acknowledged as insufficient for confidence intervals on effect sizes.</p></div></div></div>
+      <div class="tut-nav-bar"><a href="t03-dqn.html" class="tut-nav-btn">← Tutorial 03</a><a href="t05-world-models.html" class="tut-nav-btn primary">Tutorial 05: World Models →</a></div>
+    </div>
+  </div>
+</div>
+<footer class="footer"><div class="container"><p>Napkin Tutorials — built to make the experiments legible.</p></div></footer>
+<script src="nav.js"></script>
+</body>
+</html>

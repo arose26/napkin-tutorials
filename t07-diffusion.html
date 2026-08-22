@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diffusion Models — Noise to Image — Napkin Tutorials</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+<nav class="nav"><div class="nav-inner"><a href="index.html" class="nav-logo">🧻 Napkin Tutorials</a><div class="nav-links"><a href="index.html" class="nav-link">Home</a></div></div></nav>
+<div class="container">
+  <div class="tut-header">
+    <div class="tut-breadcrumb"><a href="index.html">Home</a> / Diffusion Models — Noise to Image</div>
+    <div class="tut-badge tag-gen">Generative Models</div>
+    <h1>Diffusion Models — Noise to Image</h1>
+    <p class="subtitle">How DDPM works, what makes a good sampler, and why step placement is the first thing to fix. Rankings invert between 5 and 10 function evaluations — and the "fast" sampler is not always fastest.</p>
+    <div class="tut-meta"><div class="tut-meta-item"><strong>Read time:</strong> ~30 min</div><div class="tut-meta-item"><strong>Repo:</strong> <a class="tut-repo" href="https://github.com/arose26/napkin-diffusion" target="_blank" rel="noopener">napkin-diffusion</a></div></div>
+  </div>
+  <div class="tut-layout">
+    <nav class="tut-toc"><div class="tut-toc-title">Contents</div><a href="#ddpm-basics">DDPM forward & reverse</a>
+<a href="#nfe">NFE: evaluations budget</a>
+<a href="#step-placement">Step placement: uniform vs Karras</a>
+<a href="#solvers">Solver order: Euler vs Heun</a>
+<a href="#stochastic">Stochastic vs deterministic</a>
+<a href="#results">The sweep results</a></nav>
+    <div class="tut-content">
+
+      <h2 id="ddpm-basics">DDPM: the forward and reverse process</h2>
+      <p>Diffusion models learn to generate images by learning to reverse a noising process.</p>
+      <p><strong>Forward process (noising):</strong> Progressively add Gaussian noise to a real image over T steps until it looks like pure noise. Each step:</p>
+      <pre><code>x_t = sqrt(1 - β_t) · x_{t-1} + sqrt(β_t) · ε
+
+where ε ~ N(0, I) and β_t is a noise schedule</code></pre>
+      <p>After T steps (T ≈ 1000), x_T is approximately isotropic Gaussian noise — the starting point for generation.</p>
+      <p><strong>Reverse process (denoising):</strong> Train a neural network ε_θ to predict the noise added at step t, given the noisy image x_t and the step t:</p>
+      <pre><code>L = E_{x_0, ε, t} [ || ε - ε_θ(x_t, t) ||² ]</code></pre>
+      <p>At generation time: start with random noise x_T and iteratively apply the denoiser to get x_{T-1}, x_{T-2}, ..., x_0.</p>
+
+      <h2 id="nfe">NFE: number of function evaluations</h2>
+      <p>Each denoising step requires one forward pass through the neural network — one <strong>NFE (network function evaluation)</strong>. Full DDPM sampling uses 1000 NFE (one per noise level). This is slow.</p>
+      <p>The key question napkin-diffusion asks: how few NFE can you use while maintaining quality? This depends on:</p>
+      <ol style="margin: 0.75rem 0 1rem 1.5rem; color: var(--text-muted); font-size: 0.95rem; line-height: 1.8;">
+        <li><strong>Step placement:</strong> which noise levels do you visit?</li>
+        <li><strong>Solver order:</strong> first-order (Euler) or second-order (Heun)?</li>
+        <li><strong>Sampling type:</strong> deterministic (DDIM) or stochastic?</li>
+      </ol>
+
+      <h2 id="step-placement">Step placement: uniform vs Karras</h2>
+      <p>With T=1000 original noise levels, skipping from 1000 to N steps means choosing which N of those levels to visit. Two strategies:</p>
+      <div class="diagram">
+        <div class="diagram-title">The σ schedule: uniform-in-t vs Karras (20 NFE)</div>
+        <p style="font-family: var(--mono); font-size: 0.77rem; color: var(--text-muted); margin: 0.5rem 0; text-align: left;">t-uniform: 91.66  15.63   8.52   5.78   4.38 ...  0.176  0.120  0.066  0.006</p>
+        <p style="font-family: var(--mono); font-size: 0.77rem; color: var(--text-muted); margin: 0.5rem 0; text-align: left;">karras:    91.66  76.40  63.36  52.28  42.91 ...  0.041  0.023  0.013  0.006</p>
+      </div>
+      <p><strong>Uniform-in-t</strong>: leaps from σ=91.7 to σ=15.6 in the very first step, then spends half its budget below σ=1 where the trajectory is nearly straight. Badly conditioned at the top.</p>
+      <p><strong>Karras spacing</strong>: removes the leap. Steps are more evenly distributed in log-σ space, spending more time where the trajectory is curved (high σ, coarse structure) and less where it's straight (low σ, fine details).</p>
+      <div class="callout callout-key">
+        <p><strong>Step placement alone is worth 2x at matched NFE.</strong> Karras spacing with the same Euler solver beats uniform-in-t spacing by 1.96× at 20 NFE (FMD 4.60 vs 9.04). And it's free — no new model, no new solver.</p>
+      </div>
+
+      <h2 id="solvers">Solver order: Euler vs Heun</h2>
+      <p><strong>Euler (first-order):</strong> At each step, take the model's prediction of ε at the current point and step in that direction. Simple, one NFE per step.</p>
+      <pre><code>x_{t-1} = x_t - step_size · ε_θ(x_t, t)</code></pre>
+      <p><strong>Heun (second-order):</strong> A predictor-corrector method. Evaluate ε at both the current point <em>and</em> the predicted endpoint, then average the two direction estimates. More accurate per step, but costs 2 NFE per step.</p>
+      <p>Heun at budget N gives you N/2 actual steps with 2 NFE each. Euler at budget N gives you N steps with 1 NFE each. At large N, Heun's accuracy advantage wins. At small N, Heun actually loses — it gets fewer step chances, and the per-step improvement can't compensate.</p>
+      <div class="callout callout-warn">
+        <p><strong>The inversion at low NFE:</strong> Heun+Karras FMD at 5 NFE: 1521. Euler+Karras at 5 NFE: 34.5. Heun at 5 NFE has only 2.5 actual steps — completely inadequate. The lesson: a second-order method with too few steps is far worse than first-order with twice as many steps.</p>
+      </div>
+
+      <h2 id="stochastic">Stochastic vs deterministic sampling</h2>
+      <p>DDIM is the canonical "fast" deterministic sampler — at each step it moves directly along the predicted trajectory, with no noise injection. The alternative: <strong>ancestral sampling</strong>, which re-adds a small amount of noise at each step (as in the original DDPM).</p>
+      <p>Conventional wisdom: DDIM is faster and better. What napkin-diffusion found:</p>
+      <div class="callout callout-good">
+        <p><strong>Ancestral sampling beats both deterministic configs at every single NFE budget.</strong> "If you only ever read that DDIM is the fast one, that is not what happens here." The stochastic nature helps the sampler explore the image distribution rather than collapsing to deterministic modes.</p>
+      </div>
+
+      <h2 id="results">The sweep results</h2>
+      <table class="result-table">
+        <tr><th>Sampler + spacing</th><th>5 NFE</th><th>10 NFE</th><th>20 NFE</th><th>50 NFE</th></tr>
+        <tr><td>Euler + uniform-t</td><td>34.5</td><td>28.86</td><td>9.04</td><td>3.62</td></tr>
+        <tr><td class="winner">Euler + Karras</td><td class="winner">34.5</td><td class="winner">18.75</td><td class="winner">4.60</td><td class="winner">2.87</td></tr>
+        <tr><td class="loser">Heun + Karras</td><td class="loser">1521</td><td>14.4</td><td>4.22</td><td>2.78</td></tr>
+        <tr><td>Ancestral (stochastic)</td><td>43.5</td><td>23.1</td><td>7.8</td><td>2.95</td></tr>
+      </table>
+      <p>(Lower FMD is better. Ancestral beats deterministic at all budgets; the ranking completely inverts between 5 and 10 NFE for Heun.)</p>
+
+      <div class="qa-section"><div class="qa-section-title">Q&amp;A</div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Why does the model predict ε (noise) rather than x_0 (clean image)?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Empirically, predicting the noise works better than predicting the clean image directly. The noise prediction objective is also mathematically equivalent to a weighted sum of score-matching objectives at different noise levels. Predicting x_0 directly can lead to blurry outputs because the model tends to average multiple plausible clean images; predicting noise avoids this pathology.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">What is FMD and how does it differ from FID?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>FMD (Fréchet MNIST Distance) is FID adapted for MNIST. FID (Fréchet Inception Distance) computes the distance between the distributions of real and generated images in a feature space extracted by a pre-trained network (Inception for natural images). FMD uses an MNIST-trained classifier instead. Lower values mean the generated distribution is closer to the real one. napkin-diffusion uses FMD because Inception features are meaningless on MNIST — the images are too different from ImageNet.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Why is the noise schedule cosine-shaped?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Linear noise schedules (β_t linearly increasing) tend to destroy too much information in the first few steps. The cosine schedule (Nichol & Dhariwal 2021) has a more gradual start and a more aggressive end, which distributes the 'difficulty' of denoising more evenly across steps. It generally improves sample quality and training stability.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">What does 'open-loop divergence' mean for world models vs diffusion?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>In diffusion, the model applies corrections at every step — if it makes a small error, the next step corrects it. In world models, errors compound in 'open-loop' rollouts: the model predicts the next state from its own previous prediction, so small errors accumulate exponentially. This is why dream horizons are limited — after 45 steps, the world model's state has drifted far from reality.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Could you just train a model to generate images in 1 step?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>That's what consistency models and flow matching try to do. Consistency models learn to map any noisy x_t directly to x_0 in a single step, trained in a way that's consistent with the multi-step diffusion trajectory. In practice, 1-step quality is lower but fast, and you can use 2-8 steps for a good quality/speed tradeoff. These are active research areas not covered by napkin-diffusion.</p></div></div></div>
+      <div class="tut-nav-bar"><a href="t06-transformers.html" class="tut-nav-btn">← Tutorial 06</a><a href="t08-trading.html" class="tut-nav-btn primary">Tutorial 08: DQN & Markets →</a></div>
+    </div>
+  </div>
+</div>
+<footer class="footer"><div class="container"><p>Napkin Tutorials — built to make the experiments legible.</p></div></footer>
+<script src="nav.js"></script>
+</body>
+</html>
