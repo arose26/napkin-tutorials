@@ -108,6 +108,9 @@ assert gl[3] > 0.0 and gl[2] == 0.0 and gl[1] == 0.0   # exactly one arrow live<
       <div class="callout callout-key">
         <p><strong>Registered prediction 1 — confirmed, by far more than predicted.</strong> <code>zeros</code> is 14× worse than <code>full</code>, with confidence intervals nowhere near touching, against a registered "at least 2×". And <code>zeros</code> is parameter-matched, so this is not the weights that <code>narrow</code> loses.</p>
       </div>
+      <div class="callout callout-warn">
+        <p><strong>Do not carry that 14× away on its own.</strong> It is measured at one training budget. Train both arms to convergence and the gap collapses to about <strong>1.6×</strong> — the direction holds at every budget measured, but the magnitude is largely a statement about convergence speed. <a href="t11-budgets.html">Tutorial 11</a> is about exactly this.</p>
+      </div>
       <p>Visually the split is not subtle. Same sampler, same seed, same starting noise — two of the five arms make digits:</p>
       <div class="diagram">
         <div class="diagram-title"><code>full</code> │ <code>detach</code> │ <code>lo-only</code> │ <code>narrow</code> │ <code>zeros</code></div>

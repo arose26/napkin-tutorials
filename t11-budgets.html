@@ -95,13 +95,27 @@ at 99 NFE:   full  1.74  vs  zeros 24.47   ->  14.1x</code></pre>
 
       <h2 id="ceiling">Ceiling or speed? The question you must not answer by extrapolation</h2>
       <p>The grid shows the severed arms 14× worse and still descending. It is very tempting to write: "they are not capped, just slower." That does not follow. <strong>A monotonically falling curve can asymptote anywhere</strong> — the severed arm could level off at 8 while the control sits at 1.1, which would be a genuine quality ceiling and not slowness at all.</p>
-      <p>"Has not saturated" and "will catch up" are different claims, and only the first one was measured. So the repo stated the gap at each budget and explicitly declined to claim a ceiling — then spent 66 minutes of GPU time settling it instead of arguing about it.</p>
+      <p>"Has not saturated" and "will catch up" are different claims, and only the first one was measured. So the repo stated the gap at each budget and explicitly declined to claim a ceiling — then settled it with GPU time instead of arguing about it.</p>
       <pre><code>narrow @56k:  8k:55.1  16k:17.4  24k:7.7  32k:4.3  40k:3.0  48k:2.4  56k:1.68
 full   @14k, five seeds:   1.88   2.05   2.29   2.31   3.17</code></pre>
+      <p>That first comparison was still budget-mismatched — a converged severed arm against a control at a quarter of the budget — so the control was then run at the same 56,160 steps and both were swept on the same metric:</p>
+      <table class="result-table">
+        <tr><th>Arm @56,160 steps</th><th>NFE 9</th><th>NFE 19</th><th>NFE 49</th><th>NFE 99</th></tr>
+        <tr><td><code>full</code></td><td>11.88</td><td>3.33</td><td class="winner">0.90</td><td class="winner">0.77</td></tr>
+        <tr><td><code>narrow</code></td><td class="winner">8.68</td><td class="winner">2.64</td><td>1.15</td><td>1.24</td></tr>
+      </table>
+      <pre><code>at the 14,040-step grid budget, 99 NFE:  full 1.74  vs  narrow 21.84  ->  12.6x
+at 56,160 steps,                99 NFE:  full 0.77  vs  narrow  1.24  ->   1.63x</code></pre>
       <div class="callout callout-good">
-        <p><strong>Resolved: a speed penalty, not a ceiling.</strong> At 4× the training budget the skip-free model reaches 1.68 — below every control seed at the grid budget — and is still falling. At this scale the arrows cost roughly <strong>4× the training steps</strong>, not attainable quality.</p>
+        <p><strong>Resolved: overwhelmingly a convergence-speed penalty.</strong> The 12.6× headline collapses to 1.63× once both arms are trained to convergence. What the five-seed grid measures — and what a reader would quote from it — is mostly the handicapped arm not having finished learning yet.</p>
       </div>
-      <p>Three caveats keep that honest, and they are the shape of every result in this series: it is n=1 against the control's n=5, so it shows the severed arm <em>can</em> reach that range, not how reliably; 1.68 is not its asymptote either, because it was still descending; and the control at its own longer budget goes lower still (1.10 by 21k), so a converged-vs-converged comparison is <em>not</em> in hand. What is established is that no ceiling is visible where the grid implied one.</p>
+      <div class="callout callout-warn">
+        <p><strong>And then the discipline had to survive its own good news.</strong> The surviving 1.63× is exactly the number one would want to bank as "a small but real residual quality gap". It does not survive the seed spreads already measured: at 99 NFE the control's five seeds span 1.49–2.48 (1.66×) and the severed arm's span 18.58–33.24 (1.79×). <strong>Both arms individually vary by more than the cross-arm gap.</strong> At n=1 per arm that residual is unresolved, not small-but-real.</p>
+      </div>
+      <p>Two details point the same way. The severed arm was <em>still descending</em> at 56k while the control had been flat since ~24k, so the remaining gap is an upper bound that more training would shrink. And a low-NFE crossover appears — at 9 and 19 NFE the severed arm is <em>better</em> — which is plausible rather than anomalous (a sharper, better-converged model carries more discretisation error at very few steps), but rests on n=1 and is logged as an observation to test.</p>
+      <div class="callout callout-key">
+        <p><strong>The asymmetry worth taking away:</strong> one long run per arm was enough to overturn a big claim (12.6× → 1.63×) and nowhere near enough to establish a small one (is 1.63× real?). Both conclusions come from the same two runs.</p>
+      </div>
 
       <h2 id="rule">The rule</h2>
       <div class="callout callout-key">
