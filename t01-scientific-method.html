@@ -26,9 +26,9 @@
     <div class="tut-breadcrumb"><a href="index.html">Home</a> / How to Run an Honest Experiment</div>
     <div class="tut-badge tag-method">Scientific Method</div>
     <h1>How to Run an Honest Experiment</h1>
-    <p class="subtitle">Pre-registration, IQM, bootstrap confidence intervals, and why ties are results. The methodology every napkin experiment follows — and the first thing you need to understand before reading any of the results.</p>
+    <p class="subtitle">Pre-registration, IQM, bootstrap confidence intervals, why ties are results, and the failure modes that make a broken experiment look like a confirmed one. The methodology every napkin experiment follows — and the first thing you need to understand before reading any of the results.</p>
     <div class="tut-meta">
-      <div class="tut-meta-item"><strong>Read time:</strong> ~20 min</div><div class="tut-meta-item"><strong>Repo:</strong> <a class="tut-repo" href="https://github.com/arose26/napkin-returns" target="_blank" rel="noopener">napkin-returns</a></div>
+      <div class="tut-meta-item"><strong>Read time:</strong> ~28 min</div><div class="tut-meta-item"><strong>Repo:</strong> <a class="tut-repo" href="https://github.com/arose26/napkin-returns" target="_blank" rel="noopener">napkin-returns</a></div><div class="tut-meta-item"><strong>Also:</strong> <a class="tut-repo" href="https://github.com/arose26/napkin-dit" target="_blank" rel="noopener">napkin-dit</a></div>
     </div>
   </div>
   <div class="tut-layout">
@@ -40,6 +40,9 @@
 <a href="#bootstrap">Bootstrap CIs</a>
 <a href="#preregister">Pre-registration</a>
 <a href="#ties">Ties are results</a>
+<a href="#confirmed">When being right is the danger</a>
+<a href="#endpoint">Searches that return an endpoint</a>
+<a href="#disagree">Two artifacts that disagree</a>
 <a href="#recipe">The napkin recipe</a>
     </nav>
     <div class="tut-content">
@@ -104,12 +107,68 @@
       <p>If arm A scores 12.0 [9.9, 14.0] and arm B scores 12.4 [10.6, 14.7], those CIs overlap substantially. The honest conclusion is "we cannot separate A and B." NOT "B is better because 12.4 > 12.0."</p>
       <p>The napkin rule: <em>ties reported as ties</em>. This protects against over-interpreting noisy results and leads to better science.</p>
 
+      <h2 id="confirmed">When being right is the danger</h2>
+      <p>Pre-registration tells you to write the prediction down first. Here is the part nobody warns you about: <strong>the prediction you got right is the one most likely to be hiding a bug.</strong></p>
+      <p>A worked example from <em>napkin-dit</em>, which compares a UNet against a DiT at matched parameters. The registered prediction was <em>"the UNet wins at napkin scale"</em>. Before training, a learning-rate probe swept <code>{1e-4, 2e-4, 5e-4}</code> for each backbone and picked the best. Both picked <code>5e-4</code>.</p>
+      <p>Look at what the probe actually printed, as improvement per grid step:</p>
+      <table class="result-table">
+        <thead><tr><th>cell</th><th>1e-4</th><th>2e-4</th><th>5e-4</th><th>last step</th></tr></thead>
+        <tbody>
+          <tr><td>unet/eps</td><td>0.0381</td><td>0.0346</td><td>0.0323</td><td>−6.6%</td></tr>
+          <tr><td>unet/flow</td><td>0.1512</td><td>0.1447</td><td>0.1400</td><td>−3.2%</td></tr>
+          <tr><td>dit/eps</td><td>0.0645</td><td>0.0634</td><td>0.0421</td><td class="loser">−33.6%</td></tr>
+          <tr><td>dit/flow</td><td>0.2371</td><td>0.1838</td><td>0.1625</td><td class="loser">−11.6%</td></tr>
+        </tbody>
+      </table>
+      <p>The UNet had flattened out. The DiT was still falling off a cliff at the edge of the grid. Train both at <code>5e-4</code> and you have <strong>under-tuned one arm and not the other</strong> — and the arm you crippled is the one your prediction says should lose.</p>
+      <div class="callout callout-warn">
+        <p><strong>The trap:</strong> that experiment would have produced FMD numbers showing the UNet winning, exactly as registered. Every chart would have looked right. The pre-registration would have been "confirmed". Nothing in the output would have looked wrong, because a tuning artifact and a real effect produce the same shaped result.</p>
+      </div>
+      <p>Widening the grid to <code>1e-2</code> changed the answer: both backbones actually wanted <code>2e-3</code>, bracketed on the far side by the UNet's loss turning back up and the DiT diverging outright. All four cells independently agreed — so a single shared learning rate privileged neither arm, which is what fairness required and what the narrow grid had quietly destroyed.</p>
+      <div class="callout callout-key">
+        <p><strong>The habit:</strong> verification effort should be <em>highest</em> where your confidence is highest. That is the exact opposite of where it naturally goes. When a result matches your registered prediction, that is the moment to go looking for the bug that could have manufactured it — because a wrong result makes you suspicious and a right one does not.</p>
+      </div>
+
+      <h2 id="endpoint">Searches that return an endpoint</h2>
+      <p>The bug above has a general form worth learning on its own:</p>
+      <div class="callout callout-key">
+        <p><strong>A hyperparameter search that returns a value at the edge of its grid has not selected anything. It has told you the grid was wrong.</strong></p>
+      </div>
+      <p>If the best learning rate is the largest one you tried, the true optimum is <em>probably outside</em> — you have measured a boundary, not a maximum. The fix is to widen until the search returns an <strong>interior</strong> value, so the optimum is bracketed on both sides. Divergence counts as a perfectly good upper bracket: if <code>1e-2</code> produces <code>nan</code>, that is the grid telling you it has found the far wall.</p>
+      <p>Two implementation notes that matter more than they sound:</p>
+      <ul>
+        <li><strong>Make a boundary pick loud, not silent.</strong> The probe in napkin-dit now <em>refuses to write its output file</em> when any arm selects the grid maximum, unless explicitly told to accept it. Printing a warning is not enough — warnings scroll past. Refusing to produce the artifact cannot be missed.</li>
+        <li><strong>Rank <code>nan</code> last, deliberately.</strong> A diverged run yields <code>nan</code>, and <code>nan</code> sorts unpredictably in most languages — it can silently come out "best". Map non-finite values to infinity before ranking. In napkin-dit one configuration had a perfectly good loss on one objective and a diverged <code>nan</code> on the other; without the guard, a half-diverged run could have won.</li>
+      </ul>
+
+      <h2 id="disagree">Two artifacts that disagree</h2>
+      <p>How do you actually <em>catch</em> the failures above? Not by rereading code. In this project, both of the worst bugs were caught the same way: <strong>two outputs of the same process contradicting each other.</strong></p>
+      <p>The learning-rate bug was found because the summary file said the chosen rate was <code>5e-4</code>, while the individual per-rate result files said <code>2e-3</code> was the best in every single cell. Two artifacts, same phase, incompatible claims. That is what a stale or crashed step looks like from the outside — and it was visible in seconds, while the log said <code>rc=0</code>.</p>
+      <p>What made the phase lie was a chain of four ordinary mistakes, none subtle alone:</p>
+      <ol>
+        <li>A scripted find-and-replace matched nothing, silently, because nobody asserted that it matched. The file <em>looked</em> edited.</li>
+        <li>That left a command-line flag unregistered, so every worker crashed on startup — <em>after</em> correctly writing its data.</li>
+        <li>The runner wrapped each worker in <code>|| echo "FAILED"</code>. It printed <code>FAILED</code> ten times and <strong>returned success</strong>, because <code>echo</code> succeeds.</li>
+        <li>The success test was "does the output file exist" — and a <strong>stale copy from the previous run</strong> was still sitting there.</li>
+      </ol>
+      <div class="callout callout-warn">
+        <p><strong>A completion marker must be impossible to find anywhere except this run's output.</strong> Delete the output file <em>before</em> the step that writes it, so its existence can only mean the step just succeeded. Checking for a file that a previous run could also have written is not a check.</p>
+      </div>
+      <p>The same "two things disagree" instinct catches stalls. Later in the same project a sweep sat at 100% GPU utilisation with a worker at a full 100% of a CPU core — every liveness check said healthy — while <strong>no result file had appeared in 88 minutes</strong>. A second experiment had started on the same GPU and the two jobs were thrashing over VRAM. Nothing crashed, so nothing that watches for crashes could see it.</p>
+      <div class="callout callout-key">
+        <p><strong>Watch the artifact, never the process.</strong> "Is it running?" is answerable and almost useless. "Has it produced anything since the last time I looked?" is the question that distinguishes working from wedged — and it needs two samples over time, because a single snapshot cannot tell them apart.</p>
+      </div>
+
       <h2 id="recipe">The napkin recipe</h2>
       <p>Put it all together, and here's the recipe every napkin experiment follows:</p>
       <div class="ladder">
         <div class="ladder-rung">
           <div class="ladder-label">Step 1</div>
           <div class="ladder-desc">Write hypotheses in the README <em>before</em> running anything</div>
+        </div>
+        <div class="ladder-rung">
+          <div class="ladder-label">Step 1b</div>
+          <div class="ladder-desc">When a result <em>confirms</em> a hypothesis, hunt for the bug that could have manufactured it — before believing it</div>
         </div>
         <div class="ladder-rung">
           <div class="ladder-label">Step 2</div>
