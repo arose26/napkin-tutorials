@@ -19,8 +19,8 @@
     <div class="tut-breadcrumb"><a href="index.html">Home</a> / The Concept Map</div>
     <div class="tut-badge tag-method">Tutorial 00 · Overview</div>
     <h1>The Concept Map</h1>
-    <p class="subtitle">Every model tutorials 01–09 build, placed by <em>architecture</em> — what the backbone is, and how many times it runs to produce one output. A layer of prior art sits on the same grid — Stable Diffusion, Flux, Ideogram, Wan 2.1, LTX and ten other published systems — showing which cells are occupiable at all.</p>
-    <div class="tut-meta"><div class="tut-meta-item"><strong>Read time:</strong> ~14 min</div><div class="tut-meta-item"><strong>Covers:</strong> tutorials 01–09</div></div>
+    <p class="subtitle">Every model tutorials 01–10 build, placed by <em>architecture</em> — what the backbone is, and how many times it runs to produce one output. A layer of prior art sits on the same grid — Stable Diffusion, Flux, Ideogram, Wan 2.1, LTX and ten other published systems — showing which cells are occupiable at all.</p>
+    <div class="tut-meta"><div class="tut-meta-item"><strong>Read time:</strong> ~14 min</div><div class="tut-meta-item"><strong>Covers:</strong> tutorials 01–10</div></div>
   </div>
 
   <div class="cm-wrap">
@@ -117,6 +117,11 @@
 <text x="992.8" y="317.5" class="cm-lbl prior">GPT-2 / GPT-3</text>
 <rect class="cm-hit" x="971.2" y="302.5" width="24" height="22" fill="transparent"/>
 </g>
+<g class="cm-node" tabindex="0" data-label="napkin-skips (narrow)" data-params="2,575,841" data-note="the skip-free arm — the same denoiser with its encoder–decoder arrows cut" data-mod="32×32 image" data-tut="Tutorial 10">
+<circle cx="410.8" cy="113.0" r="6.0" fill="#c2410c" stroke="#141820" stroke-width="1.5"/>
+<text x="423.8" y="117.0" class="cm-lbl">napkin-skips (narrow)</text>
+<rect class="cm-hit" x="398.8" y="102.0" width="24" height="22" fill="transparent"/>
+</g>
 <g class="cm-node" tabindex="0" data-label="napkin-diffusion" data-params="2,813,057" data-note="DDPM UNet, 32→64→128 ch, attention at 8 px" data-mod="28×28 image" data-tut="Tutorial 07">
 <circle cx="792.4" cy="113.0" r="6.0" fill="#c2410c" stroke="#141820" stroke-width="1.5"/>
 <text x="805.4" y="117.0" class="cm-lbl">napkin-diffusion</text>
@@ -207,7 +212,7 @@
   <div class="tut-layout">
     <nav class="tut-toc"><div class="tut-toc-title">Contents</div>
       <a href="#axes">Why these two axes</a>
-      <a href="#reading">Four things the map shows</a>
+      <a href="#reading">Five things the map shows</a>
       <a href="#tangle">Why attention and denoising travel together</a>
       <a href="#concepts">Concepts by tutorial</a>
       <a href="#numbers">The numbers</a>
@@ -216,11 +221,11 @@
     <div class="tut-content">
 
       <div class="callout callout-note">
-        <p><strong>Where tutorials 10 and 11 sit.</strong> This map places the models that tutorials 01–09 build, and the two later tutorials deliberately do not add nodes to it. <a href="t10-skips.html">Tutorial 10</a> ablates the UNet already on the grid rather than building a new architecture — though its skip-free arms are, strictly, the <em>CNN × iterative denoising</em> cell, and treating that as a filled cell is a change to the grid this page has not yet made. <a href="t11-budgets.html">Tutorial 11</a> is methodology and builds no model at all.</p>
+        <p><strong>Where tutorial 11 sits.</strong> <a href="t11-budgets.html">Tutorial 11</a> is the only one with no node on this grid: it is methodology and builds no model. <a href="t10-skips.html">Tutorial 10</a> does have one — its skip-free arm is a plain convolutional encoder–decoder, which puts it one column <em>left</em> of napkin-diffusion in the same row.</p>
       </div>
 
       <h2 id="axes">Why these two axes</h2>
-      <p>The obvious axis for a map like this is parameter count, and it is the wrong one. All eleven napkin models fall between 9,155 and 10.6M parameters — barely three decades — while Stable Diffusion, LTX, Ideogram, Flux and Wan are packed into the one decade from 983M to 14B. A parameter axis therefore spends its whole length encoding a single bit — <em>napkin budget</em> versus <em>industry budget</em> — and says nothing about what any of these models actually <em>are</em>. Scale is a fact about the GPUs, not about the design.</p>
+      <p>The obvious axis for a map like this is parameter count, and it is the wrong one. All twelve napkin models fall between 9,155 and 10.6M parameters — barely three decades — while Stable Diffusion, LTX, Ideogram, Flux and Wan are packed into the one decade from 983M to 14B. A parameter axis therefore spends its whole length encoding a single bit — <em>napkin budget</em> versus <em>industry budget</em> — and says nothing about what any of these models actually <em>are</em>. Scale is a fact about the GPUs, not about the design.</p>
       <p>These two axes are about the design, and both are ordinal:</p>
       <div class="callout callout-note">
         <p><strong>Columns — backbone, or where the inductive bias lives.</strong> MLP (no structural prior at all) → CNN (locality and translation equivariance) → CNN plus recurrence (locality plus carried state) → CNN encoder–decoder, the UNet (locality plus multi-scale skips) → pure attention, transformer or DiT (no convolutional prior; everything is learned mixing). Moving right means giving up hand-built structure in exchange for learned structure.</p>
@@ -230,14 +235,16 @@
       </div>
       <p>Both axes separate the published models from each other, which is the test a useful axis has to pass. Stable Diffusion 1.5 and 2.1 are UNets; Flux, Ideogram, Wan and LTX are DiTs. That column boundary is the single largest architectural change in image generation between 2022 and 2025, and a parameter axis renders it invisible — SD 2.1 at 1.2B and LTX at 2B are neighbours on scale and a column apart on design.</p>
 
-      <h2 id="reading">Four things the map shows</h2>
+      <h2 id="reading">Five things the map shows</h2>
       <p><strong>1. One cell is shared, and it is the diffusion cell.</strong> napkin-diffusion, Stable Diffusion 1.5 and Stable Diffusion 2.1 are the same architecture class — a UNet with attention at low resolution, run repeatedly to revise one canvas. They differ by 350× in parameters and not at all in structure. That is why tutorial 07's findings travel: step placement beating solver order below 10 NFE is a statement about the <em>sampler</em>, which is identical in all three.</p>
       <p><strong>2. One cell is conspicuously empty for us, and it is where everything frontier lives.</strong> Pure attention plus iterative denoising — the dashed cell — holds Flux, Ideogram, Wan 2.1, LTX-Video and DiT itself, and no napkin experiment. The series has both ingredients separately: tutorial 06 builds the attention backbone, tutorial 07 builds the denoising loop. It has never put them in the same model. The gap is architectural, not budgetary, which makes it the one the series could actually close on a laptop.</p>
-      <p><strong>3. The RL work is concentrated in the bottom-left, and that is a decision about latency.</strong> Six of the eleven napkin nodes are single-forward-pass models on MLP or CNN backbones, because a control policy has to answer every environment step. The two that leave that row leave it in the same direction: napkin-100k buys strength with search over a small learned evaluator, napkin-dreams buys sample efficiency with rollouts through a learned transition. Both spend extra forward passes for something one pass could not give them, and tutorial 05 measured that trade going badly — 13× worse than model-free at equal real frames.</p>
+      <p><strong>3. The RL work is concentrated in the bottom-left, and that is a decision about latency.</strong> Six of the twelve napkin nodes are single-forward-pass models on MLP or CNN backbones, because a control policy has to answer every environment step. The two that leave that row leave it in the same direction: napkin-100k buys strength with search over a small learned evaluator, napkin-dreams buys sample efficiency with rollouts through a learned transition. Both spend extra forward passes for something one pass could not give them, and tutorial 05 measured that trade going badly — 13× worse than model-free at equal real frames.</p>
       <p><strong>4. Moving right does not require moving up.</strong> napkin-molecules sits in the pure-attention column, one row below the frontier denoisers, sharing its cell with GPT. Same backbone family as Flux and Ideogram, different inference procedure: it appends tokens instead of revising a canvas. Tutorial 06's central finding is about that column and not about scale — SMILES to SELFIES bought more validity than multiplying parameters by six, and the parameter move cost novelty on top. The two molecules nodes share a cell for exactly that reason: 6× the budget did not change the architecture.</p>
 
+      <p><strong>5. One column boundary now has a controlled measurement across it.</strong> napkin-skips sits one column left of napkin-diffusion in the same row, and the two are the <em>same model</em> — same data, same sampler, same 2.8M-parameter recipe — differing only in whether the encoder–decoder arrows are connected. That makes the CNN → CNN-encoder–decoder boundary the one place on this grid where moving a column is a measured intervention rather than a comparison between two separately-built systems. Tutorial 10 puts a number on it: at a fixed training budget the arrows are worth about 14× on the quality metric, and the skip-free model needs roughly 4× the training steps to reach the same place. Every other adjacent pair on this map differs in a dozen ways at once.</p>
+
       <h2 id="tangle">Why attention and denoising travel together</h2>
-      <p>Reading the grid, the dashed cell can look inevitable — as though a transformer backbone and a denoising loop were two halves of one idea. They are not. The two axes are logically independent, and the prior-art layer is on the map to prove it: <strong>14 of the 20 cells hold a real working system</strong>, including every combination of backbone and inference procedure that the tutorials themselves never touch. An MLP can denoise (SynthER generates synthetic RL transitions that way). A convolution can be autoregressive (PixelCNN, WaveNet). Attention can run in a single pass (ViT, BERT). Nothing about denoising demands attention.</p>
+      <p>Reading the grid, the dashed cell can look inevitable — as though a transformer backbone and a denoising loop were two halves of one idea. They are not. The two axes are logically independent, and the prior-art layer is on the map to prove it: <strong>15 of the 20 cells hold a real working system</strong>, including every combination of backbone and inference procedure that the tutorials themselves never touch. An MLP can denoise (SynthER generates synthetic RL transitions that way). A convolution can be autoregressive (PixelCNN, WaveNet). Attention can run in a single pass (ViT, BERT). Nothing about denoising demands attention.</p>
       <p>So why do they co-occur in every model you have heard of? One reason is an accident of history and three are real — and lumping them together is what makes the pairing look necessary.</p>
       <div class="callout callout-warn">
         <p><strong>The accident: timing and money.</strong> Latent diffusion arrived when the UNet was the default vision backbone, and DiT then showed the backbone could simply be swapped. The move to DiT and the move to flow matching happened at roughly the same time — SD3 and Flux in 2024 — so the two changes are confounded in almost everyone's mental model. Nothing forced them to ship together.</p>
@@ -295,6 +302,7 @@
 <tr><td>napkin-molecules 10.6M</td><td>napkin</td><td>Pure attention</td><td>Autoregressive</td><td>SMILES/SELFIES</td><td class="num">10,600,000</td><td>06</td><td>d=384 × 6 layers — 6× params, worse novelty</td></tr>
 <tr><td>GPT-2 / GPT-3</td><td>prior art</td><td>Pure attention</td><td>Autoregressive</td><td>text</td><td class="num">—</td><td>—</td><td>the canonical decoder-only transformer napkin-molecules copies</td></tr>
 <tr><td>SynthER</td><td>prior art</td><td>MLP</td><td>Iterative denoising</td><td>RL transitions</td><td class="num">—</td><td>—</td><td>an MLP denoiser generating synthetic replay data for RL</td></tr>
+<tr><td>napkin-skips (narrow)</td><td>napkin</td><td>CNN</td><td>Iterative denoising</td><td>32×32 image</td><td class="num">2,575,841</td><td>10</td><td>the skip-free arm — the same denoiser with its encoder–decoder arrows cut</td></tr>
 <tr><td>napkin-diffusion</td><td>napkin</td><td>CNN encoder–decoder</td><td>Iterative denoising</td><td>28×28 image</td><td class="num">2,813,057</td><td>07</td><td>DDPM UNet, 32→64→128 ch, attention at 8 px</td></tr>
 <tr><td>DDPM · ADM</td><td>prior art</td><td>CNN encoder–decoder</td><td>Iterative denoising</td><td>image</td><td class="num">—</td><td>—</td><td>the UNet denoisers napkin-diffusion and Stable Diffusion descend from</td></tr>
 <tr><td>Stable Diffusion 1.5</td><td>prior art</td><td>CNN encoder–decoder</td><td>Iterative denoising</td><td>512² image</td><td class="num">983,000,000</td><td>—</td><td>860M UNet + CLIP ViT-L/14, ε-prediction</td></tr>
