@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Concept Map — Napkin Tutorials</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-orbs">
+  <div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div>
+</div>
+<nav class="nav"><div class="nav-inner"><a href="index.html" class="nav-logo">⬜ Napkin Tutorials</a><div class="nav-links"><a href="index.html" class="nav-link">Home</a></div></div></nav>
+<div class="container">
+  <div class="tut-header">
+    <div class="tut-breadcrumb"><a href="index.html">Home</a> / The Concept Map</div>
+    <div class="tut-badge tag-method">Tutorial 00 · Overview</div>
+    <h1>The Concept Map</h1>
+    <p class="subtitle">Every model tutorials 01–09 build, placed by <em>architecture</em> — what the backbone is, and how many times it runs to produce one output. A layer of prior art sits on the same grid — Stable Diffusion, Flux, Ideogram, Wan 2.1, LTX and ten other published systems — showing which cells are occupiable at all.</p>
+    <div class="tut-meta"><div class="tut-meta-item"><strong>Read time:</strong> ~14 min</div><div class="tut-meta-item"><strong>Covers:</strong> tutorials 01–09</div></div>
+  </div>
+
+  <div class="cm-wrap">
+    <div class="cm-legend">
+      <span class="cm-key"><span class="cm-dot" style="background:#4f8ff7"></span>RL / control</span>
+      <span class="cm-key"><span class="cm-dot" style="background:#c2410c"></span>Generative</span>
+      <span class="cm-key"><span class="cm-dot" style="background:#059669"></span>Search + compression</span>
+      <span class="cm-key"><span class="cm-sq"></span>Prior art</span>
+    </div>
+    <div class="cm-scroll">
+<svg class="cmap" viewBox="0 0 1180 700" role="img" aria-label="Architecture concept map. Columns are the model backbone from MLP through convolutional and encoder-decoder designs to pure attention; rows are the inference procedure from a single forward pass through search and autoregression to iterative denoising. Two overlays: the napkin tutorials, and prior-art systems showing which cells are occupiable. The table below carries every value.">
+<text x="295.4" y="46" class="cm-col" text-anchor="middle">MLP</text>
+<text x="295.4" y="59" class="cm-colsub" text-anchor="middle">no structural prior</text>
+<rect x="390.8" y="76" width="190.8" height="572.0" fill="#ffffff" opacity="0.02"/>
+<text x="486.2" y="46" class="cm-col" text-anchor="middle">CNN</text>
+<text x="486.2" y="59" class="cm-colsub" text-anchor="middle">locality prior</text>
+<text x="677.0" y="46" class="cm-col" text-anchor="middle">CNN + recurrence</text>
+<text x="677.0" y="59" class="cm-colsub" text-anchor="middle">locality + carried state</text>
+<rect x="772.4" y="76" width="190.8" height="572.0" fill="#ffffff" opacity="0.02"/>
+<text x="867.8" y="46" class="cm-col" text-anchor="middle">CNN encoder–decoder</text>
+<text x="867.8" y="59" class="cm-colsub" text-anchor="middle">UNet: locality + multi-scale skips</text>
+<text x="1058.6" y="46" class="cm-col" text-anchor="middle">Pure attention</text>
+<text x="1058.6" y="59" class="cm-colsub" text-anchor="middle">transformer / DiT, all learned mixing</text>
+<line x1="200" y1="505.0" x2="1154" y2="505.0" stroke="#ffffff" stroke-opacity="0.07"/>
+<text x="184" y="572.5" class="cm-row" text-anchor="end">Single forward pass</text>
+<text x="184" y="587.5" class="cm-rowsub" text-anchor="end">one pass in, one output out</text>
+<line x1="200" y1="362.0" x2="1154" y2="362.0" stroke="#ffffff" stroke-opacity="0.07"/>
+<text x="184" y="429.5" class="cm-row" text-anchor="end">Search / rollout</text>
+<text x="184" y="444.5" class="cm-rowsub" text-anchor="end">many passes over a learned model</text>
+<line x1="200" y1="219.0" x2="1154" y2="219.0" stroke="#ffffff" stroke-opacity="0.07"/>
+<text x="184" y="286.5" class="cm-row" text-anchor="end">Autoregressive</text>
+<text x="184" y="301.5" class="cm-rowsub" text-anchor="end">many passes, each appends a token</text>
+<line x1="200" y1="76.0" x2="1154" y2="76.0" stroke="#ffffff" stroke-opacity="0.07"/>
+<text x="184" y="143.5" class="cm-row" text-anchor="end">Iterative denoising</text>
+<text x="184" y="158.5" class="cm-rowsub" text-anchor="end">many passes, each revises one canvas</text>
+<line x1="200" y1="648" x2="1154" y2="648" stroke="#ffffff" stroke-opacity="0.16"/>
+<line x1="200" y1="76" x2="200" y2="648" stroke="#ffffff" stroke-opacity="0.16"/>
+<text x="677.0" y="682" class="cm-axis" text-anchor="middle">backbone / inductive bias &#8594;</text>
+<text x="184" y="46" class="cm-axis" text-anchor="end">inference procedure &#8593;</text>
+<rect x="775.4" y="79.0" width="184.8" height="137.0" fill="none" stroke="#059669" stroke-opacity="0.55" stroke-width="1.5" rx="8"/>
+<rect x="966.2" y="79.0" width="184.8" height="137.0" fill="none" stroke="#8f96ad" stroke-opacity="0.5" stroke-width="1.5" stroke-dasharray="5 4" rx="8"/>
+<g class="cm-node" tabindex="0" data-label="napkin-returns" data-params="9,155" data-note="2×64 MLP on CartPole, policy + value head" data-mod="4-d state" data-tut="Tutorial 02">
+<circle cx="220.0" cy="553.5" r="3.4" fill="#4f8ff7" stroke="#141820" stroke-width="1.5"/>
+<text x="230.4" y="557.5" class="cm-lbl">napkin-returns</text>
+<rect class="cm-hit" x="208.0" y="542.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="napkin-pixels (state)" data-params="18,052" data-note="the privileged-state arm — same task, no vision" data-mod="5 numbers" data-tut="Tutorial 04">
+<circle cx="220.0" cy="576.5" r="3.7" fill="#4f8ff7" stroke="#141820" stroke-width="1.5"/>
+<text x="230.7" y="580.5" class="cm-lbl">napkin-pixels (state)</text>
+<rect class="cm-hit" x="208.0" y="565.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="napkin-trader" data-params="18,307" data-note="DQN over a rolling window, 18 symbols" data-mod="10 bars" data-tut="Tutorial 08">
+<circle cx="220.0" cy="599.5" r="3.7" fill="#4f8ff7" stroke="#141820" stroke-width="1.5"/>
+<text x="230.7" y="603.5" class="cm-lbl">napkin-trader</text>
+<rect class="cm-hit" x="208.0" y="588.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="napkin-replay" data-params="132,566" data-note="MinAtar Breakout, the DQN-paper conv net" data-mod="10×10×4 grid" data-tut="Tutorial 03">
+<circle cx="410.8" cy="553.5" r="4.6" fill="#4f8ff7" stroke="#141820" stroke-width="1.5"/>
+<text x="422.4" y="557.5" class="cm-lbl">napkin-replay</text>
+<rect class="cm-hit" x="398.8" y="542.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="napkin-pixels (frames)" data-params="308,532" data-note="the pixel arm — conv trunk over a framestack" data-mod="64×64×4 px" data-tut="Tutorial 04">
+<circle cx="410.8" cy="576.5" r="5.0" fill="#4f8ff7" stroke="#141820" stroke-width="1.5"/>
+<text x="422.8" y="580.5" class="cm-lbl">napkin-pixels (frames)</text>
+<rect class="cm-hit" x="398.8" y="565.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="napkin-gamemaster" data-params="1,261,735" data-note="Nature-CNN PPO on real Atari Pong" data-mod="80×80×4 px" data-tut="Tutorial 04">
+<circle cx="410.8" cy="599.5" r="5.6" fill="#4f8ff7" stroke="#141820" stroke-width="1.5"/>
+<text x="423.4" y="603.5" class="cm-lbl">napkin-gamemaster</text>
+<rect class="cm-hit" x="398.8" y="588.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="napkin-100k" data-params="67,952" data-note="MLP eval + exhaustive shallow search, 98,457 B of C++" data-mod="board state" data-tut="Tutorial 09">
+<circle cx="220.0" cy="433.5" r="4.3" fill="#059669" stroke="#141820" stroke-width="1.5"/>
+<text x="231.3" y="437.5" class="cm-lbl">napkin-100k</text>
+<rect class="cm-hit" x="208.0" y="422.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="napkin-dreams" data-params="367,261" data-note="conv encoder, GRU transition, 128-d latent rollout" data-mod="frames + time" data-tut="Tutorial 05">
+<circle cx="601.6" cy="433.5" r="5.1" fill="#4f8ff7" stroke="#141820" stroke-width="1.5"/>
+<text x="613.7" y="437.5" class="cm-lbl">napkin-dreams</text>
+<rect class="cm-hit" x="589.6" y="422.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="napkin-molecules 1.8M" data-params="1,790,000" data-note="decoder-only GPT, d=192 × 4 layers" data-mod="SMILES/SELFIES" data-tut="Tutorial 06">
+<circle cx="983.2" cy="267.5" r="5.8" fill="#c2410c" stroke="#141820" stroke-width="1.5"/>
+<text x="996.0" y="271.5" class="cm-lbl">napkin-molecules 1.8M</text>
+<rect class="cm-hit" x="971.2" y="256.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="napkin-molecules 10.6M" data-params="10,600,000" data-note="d=384 × 6 layers — 6× params, worse novelty" data-mod="SMILES/SELFIES" data-tut="Tutorial 06">
+<circle cx="983.2" cy="290.5" r="6.6" fill="#c2410c" stroke="#141820" stroke-width="1.5"/>
+<text x="996.8" y="294.5" class="cm-lbl">napkin-molecules 10.6M</text>
+<rect class="cm-hit" x="971.2" y="279.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="GPT-2 / GPT-3" data-params="—" data-note="the canonical decoder-only transformer napkin-molecules copies" data-mod="text" data-tut="prior art">
+<rect x="980.6" y="310.9" width="5.2" height="5.2" fill="#141820" stroke="#8f96ad" stroke-width="1.6"/>
+<text x="992.8" y="317.5" class="cm-lbl prior">GPT-2 / GPT-3</text>
+<rect class="cm-hit" x="971.2" y="302.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="napkin-diffusion" data-params="2,813,057" data-note="DDPM UNet, 32→64→128 ch, attention at 8 px" data-mod="28×28 image" data-tut="Tutorial 07">
+<circle cx="792.4" cy="113.0" r="6.0" fill="#c2410c" stroke="#141820" stroke-width="1.5"/>
+<text x="805.4" y="117.0" class="cm-lbl">napkin-diffusion</text>
+<rect class="cm-hit" x="780.4" y="102.0" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="DDPM · ADM" data-params="—" data-note="the UNet denoisers napkin-diffusion and Stable Diffusion descend from" data-mod="image" data-tut="prior art">
+<rect x="789.8" y="133.4" width="5.2" height="5.2" fill="#141820" stroke="#8f96ad" stroke-width="1.6"/>
+<text x="802.0" y="140.0" class="cm-lbl prior">DDPM · ADM</text>
+<rect class="cm-hit" x="780.4" y="125.0" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="Stable Diffusion 1.5" data-params="983,000,000" data-note="860M UNet + CLIP ViT-L/14, ε-prediction" data-mod="512² image" data-tut="prior art">
+<rect x="783.7" y="150.3" width="17.3" height="17.3" fill="#141820" stroke="#8f96ad" stroke-width="1.6"/>
+<text x="808.1" y="163.0" class="cm-lbl prior">Stable Diffusion 1.5</text>
+<rect class="cm-hit" x="780.4" y="148.0" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="Stable Diffusion 2.1" data-params="1,219,000,000" data-note="865M UNet + OpenCLIP ViT-H/14, ε-prediction" data-mod="768² image" data-tut="prior art">
+<rect x="783.6" y="173.2" width="17.5" height="17.5" fill="#141820" stroke="#8f96ad" stroke-width="1.6"/>
+<text x="808.2" y="186.0" class="cm-lbl prior">Stable Diffusion 2.1</text>
+<rect class="cm-hit" x="780.4" y="171.0" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="DiT · SD3" data-params="—" data-note="where the backbone swap happened — the origin of this column" data-mod="image" data-tut="prior art">
+<rect x="980.6" y="98.9" width="5.2" height="5.2" fill="#141820" stroke="#8f96ad" stroke-width="1.6"/>
+<text x="992.8" y="105.5" class="cm-lbl prior">DiT · SD3</text>
+<rect class="cm-hit" x="971.2" y="90.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="LTX-Video" data-params="2,000,000,000" data-note="&lt;2B DiT, 28 blocks, 1:192 spatiotemporal latent" data-mod="video" data-tut="prior art">
+<rect x="974.2" y="115.5" width="18.0" height="18.0" fill="#141820" stroke="#8f96ad" stroke-width="1.6"/>
+<text x="999.2" y="128.5" class="cm-lbl prior">LTX-Video</text>
+<rect class="cm-hit" x="971.2" y="113.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="Ideogram 4.0" data-params="9,300,000,000" data-note="34-layer single-stream DiT, flow matching" data-mod="1024² image" data-tut="prior art">
+<rect x="973.5" y="137.8" width="19.4" height="19.4" fill="#141820" stroke="#8f96ad" stroke-width="1.6"/>
+<text x="999.9" y="151.5" class="cm-lbl prior">Ideogram 4.0</text>
+<rect class="cm-hit" x="971.2" y="136.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="FLUX.1" data-params="12,000,000,000" data-note="12B rectified-flow transformer, MMDiT blocks" data-mod="1024² image" data-tut="prior art">
+<rect x="973.4" y="160.7" width="19.6" height="19.6" fill="#141820" stroke="#8f96ad" stroke-width="1.6"/>
+<text x="1000.0" y="174.5" class="cm-lbl prior">FLUX.1</text>
+<rect class="cm-hit" x="971.2" y="159.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="Wan 2.1" data-params="14,000,000,000" data-note="14B T2V DiT + 3D causal VAE (1.3B sibling ships too)" data-mod="video" data-tut="prior art">
+<rect x="973.3" y="183.6" width="19.7" height="19.7" fill="#141820" stroke="#8f96ad" stroke-width="1.6"/>
+<text x="1000.1" y="197.5" class="cm-lbl prior">Wan 2.1</text>
+<rect class="cm-hit" x="971.2" y="182.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="DRQN · R2D2" data-params="—" data-note="recurrent Q-networks: conv trunk, LSTM state, one pass per step" data-mod="frames + time" data-tut="prior art">
+<rect x="599.0" y="573.9" width="5.2" height="5.2" fill="#141820" stroke="#8f96ad" stroke-width="1.6"/>
+<text x="611.2" y="580.5" class="cm-lbl prior">DRQN · R2D2</text>
+<rect class="cm-hit" x="589.6" y="565.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="U-Net (segmentation)" data-params="—" data-note="the original 2015 UNet — encoder–decoder, no denoising, one pass" data-mod="image" data-tut="prior art">
+<rect x="789.8" y="573.9" width="5.2" height="5.2" fill="#141820" stroke="#8f96ad" stroke-width="1.6"/>
+<text x="802.0" y="580.5" class="cm-lbl prior">U-Net (segmentation)</text>
+<rect class="cm-hit" x="780.4" y="565.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="ViT · BERT" data-params="—" data-note="pure attention, single pass — no conv prior, no iteration" data-mod="image / text" data-tut="prior art">
+<rect x="980.6" y="573.9" width="5.2" height="5.2" fill="#141820" stroke="#8f96ad" stroke-width="1.6"/>
+<text x="992.8" y="580.5" class="cm-lbl prior">ViT · BERT</text>
+<rect class="cm-hit" x="971.2" y="565.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="AlphaZero" data-params="—" data-note="conv trunk as the MCTS evaluator — search over a learned model" data-mod="board state" data-tut="prior art">
+<rect x="408.2" y="430.9" width="5.2" height="5.2" fill="#141820" stroke="#8f96ad" stroke-width="1.6"/>
+<text x="420.4" y="437.5" class="cm-lbl prior">AlphaZero</text>
+<rect class="cm-hit" x="398.8" y="422.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="NADE · MADE" data-params="—" data-note="autoregressive density estimation on a plain MLP" data-mod="tabular" data-tut="prior art">
+<rect x="217.4" y="287.9" width="5.2" height="5.2" fill="#141820" stroke="#8f96ad" stroke-width="1.6"/>
+<text x="229.6" y="294.5" class="cm-lbl prior">NADE · MADE</text>
+<rect class="cm-hit" x="208.0" y="279.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="PixelCNN · WaveNet" data-params="—" data-note="masked and dilated convolutions, generated one step at a time" data-mod="image / audio" data-tut="prior art">
+<rect x="408.2" y="287.9" width="5.2" height="5.2" fill="#141820" stroke="#8f96ad" stroke-width="1.6"/>
+<text x="420.4" y="294.5" class="cm-lbl prior">PixelCNN · WaveNet</text>
+<rect class="cm-hit" x="398.8" y="279.5" width="24" height="22" fill="transparent"/>
+</g>
+<g class="cm-node" tabindex="0" data-label="SynthER" data-params="—" data-note="an MLP denoiser generating synthetic replay data for RL" data-mod="RL transitions" data-tut="prior art">
+<rect x="217.4" y="144.9" width="5.2" height="5.2" fill="#141820" stroke="#8f96ad" stroke-width="1.6"/>
+<text x="229.6" y="151.5" class="cm-lbl prior">SynthER</text>
+<rect class="cm-hit" x="208.0" y="136.5" width="24" height="22" fill="transparent"/>
+</g>
+</svg>
+    </div>
+    <div class="cm-tip" id="cmtip" hidden></div>
+    <div class="cm-sizelegend"><span class="cm-slabel">marker size — parameters, where published (context, not an axis)</span><span class="cm-skey"><svg width="11" height="22" aria-hidden="true"><circle cx="5.4" cy="11" r="3.4" fill="#7a8099"/></svg>10k</span><span class="cm-skey"><svg width="15" height="22" aria-hidden="true"><circle cx="7.5" cy="11" r="5.5" fill="#7a8099"/></svg>1M</span><span class="cm-skey"><svg width="19" height="22" aria-hidden="true"><circle cx="9.6" cy="11" r="7.6" fill="#7a8099"/></svg>100M</span><span class="cm-skey"><svg width="24" height="22" aria-hidden="true"><circle cx="11.9" cy="11" r="9.9" fill="#7a8099"/></svg>14B</span></div>
+    <p class="cm-cap"><strong>How to read it.</strong> Both axes are <em>ordinal and architectural</em>: columns are what the network is made of, rows are how it is run at inference. Position inside a cell carries no meaning — cells are categories, and nodes are stacked to stay legible. Parameter count is demoted to marker size, because it describes the budget a model was trained under, not the shape of the model. Two overlays share the grid: <strong>filled circles</strong> are the tutorials and <strong>hollow squares</strong> are prior art — published systems included to show a cell is occupiable. A square at the minimum size has no published parameter count. <span class="cm-ck cm-ck-solid">Solid outline</span> marks the one cell the series shares with the published diffusion models; <span class="cm-ck cm-ck-dash">dashed outline</span> marks the cell every current frontier model occupies and no napkin experiment does.</p>
+  </div>
+
+  <div class="tut-layout">
+    <nav class="tut-toc"><div class="tut-toc-title">Contents</div>
+      <a href="#axes">Why these two axes</a>
+      <a href="#reading">Four things the map shows</a>
+      <a href="#tangle">Why attention and denoising travel together</a>
+      <a href="#concepts">Concepts by tutorial</a>
+      <a href="#numbers">The numbers</a>
+      <a href="#caveats">What the map does not say</a>
+    </nav>
+    <div class="tut-content">
+
+      <div class="callout callout-note">
+        <p><strong>Where tutorials 10 and 11 sit.</strong> This map places the models that tutorials 01–09 build, and the two later tutorials deliberately do not add nodes to it. <a href="t10-skips.html">Tutorial 10</a> ablates the UNet already on the grid rather than building a new architecture — though its skip-free arms are, strictly, the <em>CNN × iterative denoising</em> cell, and treating that as a filled cell is a change to the grid this page has not yet made. <a href="t11-budgets.html">Tutorial 11</a> is methodology and builds no model at all.</p>
+      </div>
+
+      <h2 id="axes">Why these two axes</h2>
+      <p>The obvious axis for a map like this is parameter count, and it is the wrong one. All eleven napkin models fall between 9,155 and 10.6M parameters — barely three decades — while Stable Diffusion, LTX, Ideogram, Flux and Wan are packed into the one decade from 983M to 14B. A parameter axis therefore spends its whole length encoding a single bit — <em>napkin budget</em> versus <em>industry budget</em> — and says nothing about what any of these models actually <em>are</em>. Scale is a fact about the GPUs, not about the design.</p>
+      <p>These two axes are about the design, and both are ordinal:</p>
+      <div class="callout callout-note">
+        <p><strong>Columns — backbone, or where the inductive bias lives.</strong> MLP (no structural prior at all) → CNN (locality and translation equivariance) → CNN plus recurrence (locality plus carried state) → CNN encoder–decoder, the UNet (locality plus multi-scale skips) → pure attention, transformer or DiT (no convolutional prior; everything is learned mixing). Moving right means giving up hand-built structure in exchange for learned structure.</p>
+      </div>
+      <div class="callout callout-note">
+        <p><strong>Rows — inference procedure, or how many times the network runs per output.</strong> One forward pass in, one output out → many passes searching or rolling forward through a learned model → many passes each <em>appending</em> to a sequence → many passes each <em>revising</em> one whole canvas. This is an architectural property, not a training one: it is fixed by what the model is, and it determines the cost and the failure modes at generation time.</p>
+      </div>
+      <p>Both axes separate the published models from each other, which is the test a useful axis has to pass. Stable Diffusion 1.5 and 2.1 are UNets; Flux, Ideogram, Wan and LTX are DiTs. That column boundary is the single largest architectural change in image generation between 2022 and 2025, and a parameter axis renders it invisible — SD 2.1 at 1.2B and LTX at 2B are neighbours on scale and a column apart on design.</p>
+
+      <h2 id="reading">Four things the map shows</h2>
+      <p><strong>1. One cell is shared, and it is the diffusion cell.</strong> napkin-diffusion, Stable Diffusion 1.5 and Stable Diffusion 2.1 are the same architecture class — a UNet with attention at low resolution, run repeatedly to revise one canvas. They differ by 350× in parameters and not at all in structure. That is why tutorial 07's findings travel: step placement beating solver order below 10 NFE is a statement about the <em>sampler</em>, which is identical in all three.</p>
+      <p><strong>2. One cell is conspicuously empty for us, and it is where everything frontier lives.</strong> Pure attention plus iterative denoising — the dashed cell — holds Flux, Ideogram, Wan 2.1, LTX-Video and DiT itself, and no napkin experiment. The series has both ingredients separately: tutorial 06 builds the attention backbone, tutorial 07 builds the denoising loop. It has never put them in the same model. The gap is architectural, not budgetary, which makes it the one the series could actually close on a laptop.</p>
+      <p><strong>3. The RL work is concentrated in the bottom-left, and that is a decision about latency.</strong> Six of the eleven napkin nodes are single-forward-pass models on MLP or CNN backbones, because a control policy has to answer every environment step. The two that leave that row leave it in the same direction: napkin-100k buys strength with search over a small learned evaluator, napkin-dreams buys sample efficiency with rollouts through a learned transition. Both spend extra forward passes for something one pass could not give them, and tutorial 05 measured that trade going badly — 13× worse than model-free at equal real frames.</p>
+      <p><strong>4. Moving right does not require moving up.</strong> napkin-molecules sits in the pure-attention column, one row below the frontier denoisers, sharing its cell with GPT. Same backbone family as Flux and Ideogram, different inference procedure: it appends tokens instead of revising a canvas. Tutorial 06's central finding is about that column and not about scale — SMILES to SELFIES bought more validity than multiplying parameters by six, and the parameter move cost novelty on top. The two molecules nodes share a cell for exactly that reason: 6× the budget did not change the architecture.</p>
+
+      <h2 id="tangle">Why attention and denoising travel together</h2>
+      <p>Reading the grid, the dashed cell can look inevitable — as though a transformer backbone and a denoising loop were two halves of one idea. They are not. The two axes are logically independent, and the prior-art layer is on the map to prove it: <strong>14 of the 20 cells hold a real working system</strong>, including every combination of backbone and inference procedure that the tutorials themselves never touch. An MLP can denoise (SynthER generates synthetic RL transitions that way). A convolution can be autoregressive (PixelCNN, WaveNet). Attention can run in a single pass (ViT, BERT). Nothing about denoising demands attention.</p>
+      <p>So why do they co-occur in every model you have heard of? One reason is an accident of history and three are real — and lumping them together is what makes the pairing look necessary.</p>
+      <div class="callout callout-warn">
+        <p><strong>The accident: timing and money.</strong> Latent diffusion arrived when the UNet was the default vision backbone, and DiT then showed the backbone could simply be swapped. The move to DiT and the move to flow matching happened at roughly the same time — SD3 and Flux in 2024 — so the two changes are confounded in almost everyone's mental model. Nothing forced them to ship together.</p>
+      </div>
+      <p><strong>Real reason 1 — one token stream.</strong> This is the genuine affinity. Denoising revises a whole canvas at once, unlike autoregression. Patchify a latent and the canvas <em>is</em> a token sequence — and text, audio and timestep conditioning are also token sequences. A transformer concatenates them into a single stream, which is exactly what Flux's MMDiT blocks and Ideogram's single-stream design do. A UNet has to bolt conditioning on through cross-attention at hand-picked resolutions. The more heterogeneous the conditioning, the more attention wins on plumbing alone.</p>
+      <p><strong>Real reason 2 — variable shape.</strong> Aspect ratios, resolutions and video duration all vary. A transformer takes variable sequence length natively; a UNet's downsample and channel schedule bakes a resolution in. Wan 2.1 and LTX-Video need this, and a UNet fights them for it.</p>
+      <p><strong>Real reason 3 — scaling ergonomics, and this one is oversold.</strong> Transformers have fewer per-scale decisions to re-tune, which matters enormously when a single run costs millions. But at <em>matched compute</em> the advantage over a well-tuned UNet is not settled: some task suites have DiT underperforming, and <a href="https://openaccess.thecvf.com/content/CVPR2024/papers/Li_On_the_Scalability_of_Diffusion-based_Text-to-Image_Generation_CVPR_2024_paper.pdf" target="_blank" rel="noopener">Li et al. (CVPR 2024)</a> found that scaling UNet depth is parameter-efficient for prompt alignment. The industry's uniform adoption is more confident than the matched-compute evidence behind it.</p>
+      <p>And two forces push the other way at small scale — which is why napkin-diffusion being a UNet is a correct choice rather than a shortcut:</p>
+      <div class="callout callout-note">
+        <p><strong>The denoising task <em>is</em> the convolutional prior.</strong> Predicting per-pixel noise from a noisy neighbourhood is spatially local and near translation-equivariant, which is precisely what a convolution encodes for free. When data is scarce, a correct hand-built prior beats learned mixing — the same mechanism that made tutorial 04's frozen random features collapse to 0.26 while learned convolutions worked.</p>
+      </div>
+      <div class="callout callout-note">
+        <p><strong>Cost is multiplied by NFE.</strong> A classifier pays its forward cost once per output. A denoiser pays it 5–50 times per sample, so attention's quadratic-in-sequence-length cost is paid over and over. The penalty is structural and it bites hardest exactly where the budget is smallest. It is the same arithmetic that rules denoising out inside napkin-100k's search, where the network is the leaf evaluator and an 85 ms turn has to afford thousands of calls.</p>
+      </div>
+      <p>The upshot is that the dashed cell is not empty through neglect. At frontier scale the three real forces dominate and you get the attention-plus-denoising diagonal; at napkin scale the two counter-pressures dominate and the UNet cell is arguably where a 2.8M-parameter model belongs. That is what makes a UNet-versus-DiT comparison at matched parameters a genuine experiment with a defensible prior on both sides — and it means "the UNet wins at this budget" would be a result worth pre-registering, not a concession.</p>
+
+      <h2 id="concepts">Concepts by tutorial</h2>
+      <p>The grid positions models. The concepts are what the tutorials actually teach, and most are properties of a cell rather than of a parameter count — a replay buffer belongs to off-policy value learning, a KV cache belongs to autoregressive inference.</p>
+      <div class="cm-concepts">
+<div class="cm-crow"><div class="cm-cnum" style="color:#f59e0b">01</div><div><div class="cm-ctitle">Scientific method</div><div class="cm-crepo">no cell — applies to every model on the grid</div><div class="cm-chips"><span class="cm-chip">pre-registration</span><span class="cm-chip">seeds &amp; variance</span><span class="cm-chip">IQM over mean</span><span class="cm-chip">bootstrap CIs</span><span class="cm-chip">ties are results</span><span class="cm-chip">P(best@k)</span></div></div></div>
+<div class="cm-crow"><div class="cm-cnum" style="color:#4f8ff7">02</div><div><div class="cm-ctitle">Policy gradients</div><div class="cm-crepo">napkin-returns</div><div class="cm-chips"><span class="cm-chip">REINFORCE</span><span class="cm-chip">value baseline</span><span class="cm-chip">GAE</span><span class="cm-chip">batch reuse (6×)</span><span class="cm-chip">PPO trust region</span><span class="cm-chip">delayed credit assignment</span></div></div></div>
+<div class="cm-crow"><div class="cm-cnum" style="color:#4f8ff7">03</div><div><div class="cm-ctitle">The DQN bundle</div><div class="cm-crepo">napkin-replay</div><div class="cm-chips"><span class="cm-chip">Q-learning</span><span class="cm-chip">replay buffer</span><span class="cm-chip">target network</span><span class="cm-chip">double-Q</span><span class="cm-chip">n-step returns</span><span class="cm-chip">replay ratio</span></div></div></div>
+<div class="cm-crow"><div class="cm-cnum" style="color:#4f8ff7">04</div><div><div class="cm-ctitle">Learning from pixels</div><div class="cm-crepo">napkin-pixels · napkin-gamemaster</div><div class="cm-chips"><span class="cm-chip">CNN encoder</span><span class="cm-chip">framestack</span><span class="cm-chip">state vs pixels</span><span class="cm-chip">frozen random features</span><span class="cm-chip">pixels as a ceiling</span></div></div></div>
+<div class="cm-crow"><div class="cm-cnum" style="color:#4f8ff7">05</div><div><div class="cm-ctitle">World models</div><div class="cm-crepo">napkin-dreams</div><div class="cm-chips"><span class="cm-chip">latent state</span><span class="cm-chip">GRU transition</span><span class="cm-chip">dream horizon</span><span class="cm-chip">λ-returns</span><span class="cm-chip">done-head calibration</span><span class="cm-chip">open-loop divergence</span></div></div></div>
+<div class="cm-crow"><div class="cm-cnum" style="color:#c2410c">06</div><div><div class="cm-ctitle">Transformers</div><div class="cm-crepo">napkin-molecules</div><div class="cm-chips"><span class="cm-chip">attention</span><span class="cm-chip">causal masking</span><span class="cm-chip">decoder-only</span><span class="cm-chip">KV cache</span><span class="cm-chip">SMILES vs SELFIES</span><span class="cm-chip">notation &gt; parameters</span></div></div></div>
+<div class="cm-crow"><div class="cm-cnum" style="color:#c2410c">07</div><div><div class="cm-ctitle">Diffusion</div><div class="cm-crepo">napkin-diffusion</div><div class="cm-chips"><span class="cm-chip">DDPM forward/reverse</span><span class="cm-chip">NFE budget</span><span class="cm-chip">Karras step placement</span><span class="cm-chip">Euler vs Heun</span><span class="cm-chip">stochastic vs deterministic</span></div></div></div>
+<div class="cm-crow"><div class="cm-cnum" style="color:#4f8ff7">08</div><div><div class="cm-ctitle">Trading + RL</div><div class="cm-crepo">napkin-tape · eyes · trader · gap</div><div class="cm-chips"><span class="cm-chip">leak-proof replay sim</span><span class="cm-chip">cost model</span><span class="cm-chip">observation ablation</span><span class="cm-chip">reward shaping</span><span class="cm-chip">walk-forward split</span><span class="cm-chip">sim-to-real gap</span></div></div></div>
+<div class="cm-crow"><div class="cm-cnum" style="color:#059669">09</div><div><div class="cm-ctitle">100k challenge</div><div class="cm-crepo">napkin-100k</div><div class="cm-chips"><span class="cm-chip">int8 quantization</span><span class="cm-chip">base85 packing</span><span class="cm-chip">self-play</span><span class="cm-chip">byte budget</span><span class="cm-chip">search + eval net</span></div></div></div>
+      </div>
+      <div class="callout callout-warn">
+        <p><strong>Tutorial 01 has no cell, and that is the point.</strong> Pre-registration, IQM, bootstrap CIs and reporting ties as ties are indifferent to both axes — they apply to a 9,155-parameter MLP run once per step and to a 14B DiT run fifty times per video. Giving methodology a cell would be a claim about its scope that is not true.</p>
+      </div>
+
+      <h2 id="numbers">The numbers</h2>
+      <p>Every node on the grid. Napkin figures were measured by importing each repo's single Python file and summing <code>p.numel()</code> over the model; every other figure is the published one. Where a system has no single published parameter count, or where the count is not the point, the cell is left blank and its marker is drawn at minimum size.</p>
+      <div class="cm-tablewrap">
+        <table class="cm-table">
+          <thead><tr><th>Model</th><th>Class</th><th>Backbone</th><th>Inference</th><th>Data</th><th class="num">Parameters</th><th>Tut.</th><th>What it is</th></tr></thead>
+          <tbody>
+<tr><td>napkin-returns</td><td>napkin</td><td>MLP</td><td>Single forward pass</td><td>4-d state</td><td class="num">9,155</td><td>02</td><td>2×64 MLP on CartPole, policy + value head</td></tr>
+<tr><td>napkin-pixels (state)</td><td>napkin</td><td>MLP</td><td>Single forward pass</td><td>5 numbers</td><td class="num">18,052</td><td>04</td><td>the privileged-state arm — same task, no vision</td></tr>
+<tr><td>napkin-trader</td><td>napkin</td><td>MLP</td><td>Single forward pass</td><td>10 bars</td><td class="num">18,307</td><td>08</td><td>DQN over a rolling window, 18 symbols</td></tr>
+<tr><td>napkin-replay</td><td>napkin</td><td>CNN</td><td>Single forward pass</td><td>10×10×4 grid</td><td class="num">132,566</td><td>03</td><td>MinAtar Breakout, the DQN-paper conv net</td></tr>
+<tr><td>napkin-pixels (frames)</td><td>napkin</td><td>CNN</td><td>Single forward pass</td><td>64×64×4 px</td><td class="num">308,532</td><td>04</td><td>the pixel arm — conv trunk over a framestack</td></tr>
+<tr><td>napkin-gamemaster</td><td>napkin</td><td>CNN</td><td>Single forward pass</td><td>80×80×4 px</td><td class="num">1,261,735</td><td>04</td><td>Nature-CNN PPO on real Atari Pong</td></tr>
+<tr><td>DRQN · R2D2</td><td>prior art</td><td>CNN + recurrence</td><td>Single forward pass</td><td>frames + time</td><td class="num">—</td><td>—</td><td>recurrent Q-networks: conv trunk, LSTM state, one pass per step</td></tr>
+<tr><td>U-Net (segmentation)</td><td>prior art</td><td>CNN encoder–decoder</td><td>Single forward pass</td><td>image</td><td class="num">—</td><td>—</td><td>the original 2015 UNet — encoder–decoder, no denoising, one pass</td></tr>
+<tr><td>ViT · BERT</td><td>prior art</td><td>Pure attention</td><td>Single forward pass</td><td>image / text</td><td class="num">—</td><td>—</td><td>pure attention, single pass — no conv prior, no iteration</td></tr>
+<tr><td>napkin-100k</td><td>napkin</td><td>MLP</td><td>Search / rollout</td><td>board state</td><td class="num">67,952</td><td>09</td><td>MLP eval + exhaustive shallow search, 98,457 B of C++</td></tr>
+<tr><td>AlphaZero</td><td>prior art</td><td>CNN</td><td>Search / rollout</td><td>board state</td><td class="num">—</td><td>—</td><td>conv trunk as the MCTS evaluator — search over a learned model</td></tr>
+<tr><td>napkin-dreams</td><td>napkin</td><td>CNN + recurrence</td><td>Search / rollout</td><td>frames + time</td><td class="num">367,261</td><td>05</td><td>conv encoder, GRU transition, 128-d latent rollout</td></tr>
+<tr><td>NADE · MADE</td><td>prior art</td><td>MLP</td><td>Autoregressive</td><td>tabular</td><td class="num">—</td><td>—</td><td>autoregressive density estimation on a plain MLP</td></tr>
+<tr><td>PixelCNN · WaveNet</td><td>prior art</td><td>CNN</td><td>Autoregressive</td><td>image / audio</td><td class="num">—</td><td>—</td><td>masked and dilated convolutions, generated one step at a time</td></tr>
+<tr><td>napkin-molecules 1.8M</td><td>napkin</td><td>Pure attention</td><td>Autoregressive</td><td>SMILES/SELFIES</td><td class="num">1,790,000</td><td>06</td><td>decoder-only GPT, d=192 × 4 layers</td></tr>
+<tr><td>napkin-molecules 10.6M</td><td>napkin</td><td>Pure attention</td><td>Autoregressive</td><td>SMILES/SELFIES</td><td class="num">10,600,000</td><td>06</td><td>d=384 × 6 layers — 6× params, worse novelty</td></tr>
+<tr><td>GPT-2 / GPT-3</td><td>prior art</td><td>Pure attention</td><td>Autoregressive</td><td>text</td><td class="num">—</td><td>—</td><td>the canonical decoder-only transformer napkin-molecules copies</td></tr>
+<tr><td>SynthER</td><td>prior art</td><td>MLP</td><td>Iterative denoising</td><td>RL transitions</td><td class="num">—</td><td>—</td><td>an MLP denoiser generating synthetic replay data for RL</td></tr>
+<tr><td>napkin-diffusion</td><td>napkin</td><td>CNN encoder–decoder</td><td>Iterative denoising</td><td>28×28 image</td><td class="num">2,813,057</td><td>07</td><td>DDPM UNet, 32→64→128 ch, attention at 8 px</td></tr>
+<tr><td>DDPM · ADM</td><td>prior art</td><td>CNN encoder–decoder</td><td>Iterative denoising</td><td>image</td><td class="num">—</td><td>—</td><td>the UNet denoisers napkin-diffusion and Stable Diffusion descend from</td></tr>
+<tr><td>Stable Diffusion 1.5</td><td>prior art</td><td>CNN encoder–decoder</td><td>Iterative denoising</td><td>512² image</td><td class="num">983,000,000</td><td>—</td><td>860M UNet + CLIP ViT-L/14, ε-prediction</td></tr>
+<tr><td>Stable Diffusion 2.1</td><td>prior art</td><td>CNN encoder–decoder</td><td>Iterative denoising</td><td>768² image</td><td class="num">1,219,000,000</td><td>—</td><td>865M UNet + OpenCLIP ViT-H/14, ε-prediction</td></tr>
+<tr><td>DiT · SD3</td><td>prior art</td><td>Pure attention</td><td>Iterative denoising</td><td>image</td><td class="num">—</td><td>—</td><td>where the backbone swap happened — the origin of this column</td></tr>
+<tr><td>LTX-Video</td><td>prior art</td><td>Pure attention</td><td>Iterative denoising</td><td>video</td><td class="num">2,000,000,000</td><td>—</td><td><2B DiT, 28 blocks, 1:192 spatiotemporal latent</td></tr>
+<tr><td>Ideogram 4.0</td><td>prior art</td><td>Pure attention</td><td>Iterative denoising</td><td>1024² image</td><td class="num">9,300,000,000</td><td>—</td><td>34-layer single-stream DiT, flow matching</td></tr>
+<tr><td>FLUX.1</td><td>prior art</td><td>Pure attention</td><td>Iterative denoising</td><td>1024² image</td><td class="num">12,000,000,000</td><td>—</td><td>12B rectified-flow transformer, MMDiT blocks</td></tr>
+<tr><td>Wan 2.1</td><td>prior art</td><td>Pure attention</td><td>Iterative denoising</td><td>video</td><td class="num">14,000,000,000</td><td>—</td><td>14B T2V DiT + 3D causal VAE (1.3B sibling ships too)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="caveats">What the map does not say</h2>
+      <p>Two ordinal axes with five and four levels are a coarse instrument, and some assignments are judgement calls. napkin-dreams is filed under search-and-rollout because that is what the dream loop does, but its transition model is autoregressive in latent space and could defend a place one row up. napkin-100k's shallow exhaustive search is a search in the sense that matters here, but it is nothing like MCTS. Where a node could sit in two cells it was placed in the one the tutorial spends its words on.</p>
+      <p>The columns also flatten real differences. "Pure attention" covers Flux's MMDiT dual-stream blocks, Ideogram's single-stream design and LTX's high-compression latent as though they were one thing; they are not, and the differences between them are most of what those teams built. The same column holds a 4-layer character-level GPT. Column position claims a shared inductive bias, nothing more.</p>
+      <p>The prior-art layer is illustrative, not a survey. One or two representative systems per cell are named to show the cell is occupiable; the six remaining empty cells are empty on this map because nothing obvious came to mind, which is weaker evidence than a literature search would be. Read a filled square as "this works" and an empty cell as "not shown here", never as "impossible".</p>
+      <p>And the map is silent on everything that is not architecture. Training compute, dataset scale and conditioning are all absent — Stable Diffusion 1.5 and napkin-diffusion share a cell while differing by roughly six orders of magnitude in GPU-hours and by LAION-5B against MNIST in data. Sharing a cell means the shapes match. It does not mean the models are comparable, and nothing here is a capability claim.</p>
+
+      <div class="tut-nav-bar"><a href="index.html" class="tut-nav-btn">← All tutorials</a><a href="t01-scientific-method.html" class="tut-nav-btn primary">Tutorial 01: Honest Experiments →</a></div>
+    </div>
+  </div>
+</div>
+<footer class="footer"><div class="container"><p>Napkin Tutorials — built to make the experiments legible.</p></div></footer>
+<script src="nav.js"></script>
+<script>
+// concept-map tooltip: one delegated listener over the node groups
+(() => {
+  const tip = document.getElementById('cmtip');
+  const svg = document.querySelector('svg.cmap');
+  if (!tip || !svg) return;
+  const show = g => {
+    tip.innerHTML = '<strong>' + g.dataset.label + '</strong>'
+      + '<span class="cm-tp">' + g.dataset.params + ' params · ' + g.dataset.mod + '</span>'
+      + '<span class="cm-tn">' + g.dataset.note + '</span>'
+      + '<span class="cm-tt">' + g.dataset.tut + '</span>';
+    tip.hidden = false;
+    // offsets must be relative to the tooltip's OWN offsetParent, not to the svg --
+    // the tip is a sibling of the scroll box, so the svg's rect is the wrong origin.
+    const r = g.getBoundingClientRect();
+    const host = tip.offsetParent || svg.parentElement;
+    const h = host.getBoundingClientRect();
+    const pad = Math.min(100, h.width / 2);
+    tip.style.left = Math.min(Math.max(r.left - h.left + r.width / 2, pad), h.width - pad) + 'px';
+    tip.style.top  = (r.top - h.top - 10) + 'px';
+  };
+  const hide = () => { tip.hidden = true; };
+  svg.addEventListener('pointerover', e => {
+    const g = e.target.closest('.cm-node'); if (g) show(g);
+  });
+  svg.addEventListener('pointerout', e => {
+    const g = e.target.closest('.cm-node'); if (!g) return;
+    // moving between children of the same node must not dismiss the tooltip
+    const to = e.relatedTarget;
+    if (to && to.nodeType === 1 && g.contains(to)) return;
+    hide();
+  });
+  svg.addEventListener('focusin',  e => { const g = e.target.closest('.cm-node'); if (g) show(g); });
+  svg.addEventListener('focusout', hide);
+  // selfcheck: append ?selfcheck to the URL. Asserts the tooltip actually lands on the
+  // node it describes (this was wrong once) and that no two plot labels overlap.
+  if (new URLSearchParams(location.search).has('selfcheck')) {
+    const nodes = [...svg.querySelectorAll('.cm-node')];
+    let bad = 0;
+    for (const g of nodes) {
+      show(g);
+      const n = g.getBoundingClientRect(), t = tip.getBoundingClientRect();
+      const dx = (t.left + t.width / 2) - (n.left + n.width / 2);
+      const gap = n.top - t.bottom;
+      if (Math.abs(dx) > 3 || gap < -2 || gap > 40) {
+        bad++; console.error('selfcheck: tooltip misplaced for', g.dataset.label,
+                             {dx: Math.round(dx), gap: Math.round(gap)});
+      }
+    }
+    hide();
+    const L = [...svg.querySelectorAll('text.cm-lbl')].map(e => e.getBoundingClientRect());
+    let overlaps = 0;
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j];
+      if (a.left < b.right - 1 && b.left < a.right - 1 &&
+          a.top < b.bottom - 1 && b.top < a.bottom - 1) overlaps++;
+    }
+    if (overlaps) console.error('selfcheck: ' + overlaps + ' overlapping label pairs');
+    console.log('selfcheck: ' + (nodes.length - bad) + '/' + nodes.length +
+                ' tooltips placed, ' + overlaps + ' label overlaps');
+  }
+
+})();
+</script>
+</body>
+</html>

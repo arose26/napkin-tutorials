@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Effect Sizes Are Budget-Dependent — Napkin Tutorials</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+<nav class="nav"><div class="nav-inner"><a href="index.html" class="nav-logo">⬜ Napkin Tutorials</a><div class="nav-links"><a href="index.html" class="nav-link">Home</a></div></div></nav>
+<div class="container">
+  <div class="tut-header">
+    <div class="tut-breadcrumb"><a href="index.html">Home</a> / Effect Sizes Are Budget-Dependent</div>
+    <div class="tut-badge tag-method">Scientific Method</div>
+    <h1>Effect Sizes Are Budget-Dependent</h1>
+    <p class="subtitle">"Removing X costs 14×" is a sentence with two hidden parameters in it. Neither is visible in the number, both change it severalfold, and they move it in opposite directions. This tutorial is built around a published claim that was wrong for exactly this reason, and the measurement that retracted it.</p>
+    <div class="tut-meta"><div class="tut-meta-item"><strong>Read time:</strong> ~22 min</div><div class="tut-meta-item"><strong>Repo:</strong> <a class="tut-repo" href="https://github.com/arose26/napkin-skips" target="_blank" rel="noopener">napkin-skips</a></div></div>
+  </div>
+  <div class="tut-layout">
+    <nav class="tut-toc"><div class="tut-toc-title">Contents</div><a href="#problem">The problem with a single number</a>
+<a href="#onset">Measure the onset before setting the budget</a>
+<a href="#training">Budget one: training steps</a>
+<a href="#sampling">Budget two: inference compute</a>
+<a href="#retraction">A retraction</a>
+<a href="#ceiling">Ceiling or speed?</a>
+<a href="#rule">The rule</a></nav>
+    <div class="tut-content">
+
+      <h2 id="problem">The problem with a single number</h2>
+      <p>Ablation results are almost always quoted as a ratio: removing this component costs 2×, or 14×, or 1.1×. The ratio is computed by training both arms, stopping, and dividing.</p>
+      <p>That last step hides an assumption — that <strong>where you stopped doesn't matter</strong>. It matters whenever the arms converge at different rates, which is exactly the situation an ablation creates: you have deliberately handicapped one arm.</p>
+      <div class="callout callout-note">
+        <p>This is the same disease as <a href="t01-scientific-method.html">Tutorial 01</a>'s "never compare at mismatched n", one level up. There it was sample size; here it is <em>compute</em> — and there turn out to be two independent compute axes, not one.</p>
+      </div>
+
+      <h2 id="onset">Measure the onset before setting the budget</h2>
+      <p>The predecessor experiment, <a href="https://github.com/arose26/napkin-gamemaster" target="_blank" rel="noopener">napkin-gamemaster</a>, learned this expensively. It ran a leave-one-out grid at a budget chosen <em>before</em> anyone knew when learning started, and the grid dutifully reported a confident ranking of three arms that had all not started learning yet. Read naively, it said the opposite of the truth.</p>
+      <p>So napkin-skips did not inherit its budget. Before the grid ran, one control arm and one severed arm were trained to 45 epochs (21,060 steps), sampling quality every 1,000 steps, purely to find out where each one flattens:</p>
+      <table class="result-table">
+        <tr><th>step</th><th>3k</th><th>6k</th><th>9k</th><th>12k</th><th>14k</th><th>17k</th><th>21k</th></tr>
+        <tr><td><code>full</code></td><td>4.14</td><td>1.77</td><td>2.07</td><td>1.39</td><td>1.50</td><td>1.26</td><td class="winner">1.10</td></tr>
+        <tr><td><code>narrow</code></td><td>133</td><td>73.3</td><td>43.4</td><td>28.3</td><td>22.3</td><td>16.4</td><td class="loser">10.9</td></tr>
+      </table>
+      <p>The control saturates around 11,000 steps — the wobble after that is sampling noise in the metric, not progress. The severed arm falls monotonically at roughly −8% per 1,000 steps and is <strong>still falling when the probe ends</strong>.</p>
+      <div class="callout callout-warn">
+        <p><strong>One arm converged and the other did not.</strong> That is not a nuisance to be noted and moved past — it means the headline ratio is a function of the stopping point, and any single number is a slice through a curve.</p>
+      </div>
+
+      <h2 id="training">Budget one: training steps</h2>
+      <p>Compute the ratio at the two budgets the probe actually measured:</p>
+      <pre><code>at 14,040 steps (30 epochs):   1.50  vs  22.34   ->  14.9x
+at 21,060 steps (45 epochs):   1.10  vs  10.88   ->   9.9x</code></pre>
+      <div class="callout callout-key">
+        <p><strong>The ratio shrinks as the training budget grows.</strong> Same two models, same checkpoints, same metric — a factor of 1.5 between two equally honest ways to state the result. "Removing the skips costs 14.9×" and "costs 9.9×" are both true, and neither is the whole truth.</p>
+      </div>
+      <p>The fix is not to pick a better single budget. It is to stop reporting a point when you can afford an axis. Every run in the grid records a quality-vs-step curve as a by-product of training, so the curve costs nothing extra — and the curve, not the endpoint, is what gets published.</p>
+
+      <h2 id="sampling">Budget two: inference compute</h2>
+      <p>Diffusion models have a second compute axis that most architectures don't: at generation time you choose how many network evaluations (NFE) to spend. <a href="t07-diffusion.html">Tutorial 07</a> is entirely about that axis.</p>
+      <p>Sweeping the finished ablation across it gave this:</p>
+      <table class="result-table">
+        <tr><th>Arm (at 14,040 steps)</th><th>NFE 9</th><th>NFE 99</th><th>ratio</th></tr>
+        <tr><td class="winner"><code>full</code></td><td>10.41</td><td>1.74</td><td class="winner"><strong>6.0×</strong></td></tr>
+        <tr><td class="winner"><code>detach</code></td><td>18.40</td><td>2.99</td><td class="winner"><strong>6.2×</strong></td></tr>
+        <tr><td class="loser"><code>lo-only</code></td><td>20.78</td><td>20.99</td><td class="loser">0.99×</td></tr>
+        <tr><td class="loser"><code>narrow</code></td><td>24.45</td><td>21.84</td><td class="loser">1.12×</td></tr>
+        <tr><td class="loser"><code>zeros</code></td><td>24.43</td><td>24.47</td><td class="loser">1.00×</td></tr>
+      </table>
+      <p>The intact arms convert extra sampling compute into quality. The severed arms do not — at all. So the gap between them <em>grows</em> with inference budget:</p>
+      <pre><code>at  9 NFE:   full 10.41  vs  zeros 24.43   ->   2.3x
+at 99 NFE:   full  1.74  vs  zeros 24.47   ->  14.1x</code></pre>
+      <div class="callout callout-key">
+        <p><strong>Two budgets, opposite directions.</strong> More training compute <em>shrinks</em> the measured effect; more inference compute <em>grows</em> it. A single quoted ratio is conditioned on both, and a reader has no way to recover either from the number.</p>
+      </div>
+
+      <h2 id="retraction">A retraction, kept in the record</h2>
+      <p>Reading that table, the repo published a finding titled <em>"the ablation that cannot be bought back with sampling compute"</em>: the skips buy quality that more inference compute cannot recover. The mechanism offered was that the quality metric collects sampler discretisation error <em>and</em> model error, NFE only reduces the first, and for the severed arms the second dominates so completely that removing the first is invisible.</p>
+      <p>Then the same skip-free architecture was trained four times longer and swept on the same axis:</p>
+      <table class="result-table">
+        <tr><th><code>narrow</code></th><th>NFE 9</th><th>NFE 19</th><th>NFE 49</th><th>NFE 99</th><th>9→99</th></tr>
+        <tr><td>@14,040 steps</td><td>24.45</td><td>23.90</td><td>22.03</td><td>21.84</td><td class="loser">1.12×</td></tr>
+        <tr><td>@56,160 steps</td><td class="winner">8.68</td><td class="winner">2.64</td><td class="winner">1.15</td><td class="winner">1.24</td><td class="winner"><strong>6.98×</strong></td></tr>
+      </table>
+      <div class="callout callout-warn">
+        <p><strong>The claim was false.</strong> Same architecture, no skip connections either time. Trained to convergence, the skip-free model responds to sampling budget <em>more</em> steeply than the control does at the grid budget (6.98× vs 5.98×) — and at 1.24 it beats the control's own 99-NFE result of 1.74.</p>
+      </div>
+      <p>The mechanism was right. The <strong>attribution</strong> was wrong. "Model error dominates, so sampler error is invisible" describes a model's <em>training state</em>, not its topology. Removing the skips does not confer insensitivity to sampling budget — it puts the model further from convergence at any given step count, and <em>that</em> does.</p>
+      <div class="callout callout-note">
+        <p><strong>The uncomfortable part.</strong> This is precisely the error the previous section is about — quoting an effect without the budget it is conditioned on — committed one entry later, <em>in the notebook entry that names the error</em>. Knowing a failure mode by name did not prevent it, because the second budget was invisible from inside the artifact being read: an NFE sweep taken at a single training budget looks like a complete picture. The repo keeps the wrong claim, the refutation, and the reason it was tempting, rather than quietly editing the file.</p>
+      </div>
+
+      <h2 id="ceiling">Ceiling or speed? The question you must not answer by extrapolation</h2>
+      <p>The grid shows the severed arms 14× worse and still descending. It is very tempting to write: "they are not capped, just slower." That does not follow. <strong>A monotonically falling curve can asymptote anywhere</strong> — the severed arm could level off at 8 while the control sits at 1.1, which would be a genuine quality ceiling and not slowness at all.</p>
+      <p>"Has not saturated" and "will catch up" are different claims, and only the first one was measured. So the repo stated the gap at each budget and explicitly declined to claim a ceiling — then spent 66 minutes of GPU time settling it instead of arguing about it.</p>
+      <pre><code>narrow @56k:  8k:55.1  16k:17.4  24k:7.7  32k:4.3  40k:3.0  48k:2.4  56k:1.68
+full   @14k, five seeds:   1.88   2.05   2.29   2.31   3.17</code></pre>
+      <div class="callout callout-good">
+        <p><strong>Resolved: a speed penalty, not a ceiling.</strong> At 4× the training budget the skip-free model reaches 1.68 — below every control seed at the grid budget — and is still falling. At this scale the arrows cost roughly <strong>4× the training steps</strong>, not attainable quality.</p>
+      </div>
+      <p>Three caveats keep that honest, and they are the shape of every result in this series: it is n=1 against the control's n=5, so it shows the severed arm <em>can</em> reach that range, not how reliably; 1.68 is not its asymptote either, because it was still descending; and the control at its own longer budget goes lower still (1.10 by 21k), so a converged-vs-converged comparison is <em>not</em> in hand. What is established is that no ceiling is visible where the grid implied one.</p>
+
+      <h2 id="rule">The rule</h2>
+      <div class="callout callout-key">
+        <p><strong>An ablation's effect size is a function of every budget the benchmark spends.</strong> Before quoting a ratio, ask which budgets it is conditioned on. Publish the axis rather than the point whenever the axis is affordable — and here both were nearly free: the training curve falls out of runs you already did, and the inference sweep was machinery a previous tutorial had already built.</p>
+      </div>
+      <p>Three practical consequences:</p>
+      <ol style="margin: 0.75rem 0 1rem 1.5rem; color: var(--text-muted); font-size: 0.95rem; line-height: 1.8;">
+        <li><strong>Locate the onset first.</strong> A grid whose budget ends before the arms converge reports a ranking of whichever arm merely started faster.</li>
+        <li><strong>Before attributing a behaviour to an architecture, train the same architecture to convergence and check whether the behaviour survives.</strong> A one-budget sweep cannot tell you which of its axes you are measuring.</li>
+        <li><strong>Never convert "still improving" into "will reach parity".</strong> That is an extrapolation wearing a measurement's clothes. If it matters, it is usually cheaper to run than to argue about.</li>
+      </ol>
+      <p>And a defensive habit that fell out of the same lesson: the aggregation step now <em>refuses</em> to build a table from runs at different training budgets, naming the offending runs instead of silently averaging them. The failure it prevents is not a wrong number — it is a plausible one.</p>
+
+      <div class="qa-section"><div class="qa-section-title">Q&amp;A</div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">If the ratio depends on the budget, is the ablation result meaningless?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>No — it means the result is a curve rather than a scalar. The <em>qualitative</em> conclusion here is robust across every budget measured: the severed arms are worse at 9 NFE and at 99 NFE, at 14k steps and at 21k steps, in every seed. What moves is the magnitude. Report the direction with confidence, the magnitude with its conditions, and publish the axis so a reader can find the number relevant to their budget.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Why did more training shrink the gap while more sampling grew it?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Two unrelated mechanisms that happen to act on the same ratio. Training budget shrinks it because the handicapped arm is further from convergence, so extra steps help it more than they help an arm that has already flattened. Sampling budget grew it <em>at that training budget</em> because the handicapped arm's own model error dominated its total error, leaving nothing for a better sampler to recover. Once the handicapped arm is trained to convergence, the second effect disappears entirely — which is how the published claim about it was refuted.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Isn't training one arm longer than another unfair?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>For the headline comparison, yes — the grid trains every arm for exactly 14,040 steps, and that is what makes the arms comparable. The long run is a separate, explicitly-labelled experiment answering a different question: not "which is better at equal budget" but "does the handicapped architecture have a lower ceiling". Those need different designs, and mixing them is the error the aggregation guard exists to prevent. The repo keeps the long-run checkpoints out of the published table by construction.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">How would I know whether my own ablation has this problem?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Plot quality against training step for every arm and look at the right-hand end. If any arm is still visibly descending when the budget ends, your headline ratio is partly a convergence-speed measurement. The check costs nothing if you log a metric periodically during training, which you should be doing anyway. The stronger version: run the two extreme arms at 1.5–4× the planned budget first, and set the budget from that.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Why keep the retracted claim in the repo instead of deleting it?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Because the mistake is more instructive than the correction. The claim was plausible, mechanistically reasoned, supported by five seeds and three independent arms — and wrong for a reason invisible from inside the data that motivated it. Deleting it would leave a tidy file that teaches nobody how the error happens. It also matters that the error was committed by someone who had just written the entry warning about it: naming a failure mode is not the same as being immune to it.</p></div></div></div>
+      <div class="tut-nav-bar"><a href="t10-skips.html" class="tut-nav-btn">← Tutorial 10</a><a href="index.html" class="tut-nav-btn primary">Back to all tutorials →</a></div>
+    </div>
+  </div>
+</div>
+<footer class="footer"><div class="container"><p>Napkin Tutorials — built to make the experiments legible.</p></div></footer>
+<script src="nav.js"></script>
+</body>
+</html>

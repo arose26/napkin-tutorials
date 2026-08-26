@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ablation Design — Do Skip Connections Earn Their Keep? — Napkin Tutorials</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+<nav class="nav"><div class="nav-inner"><a href="index.html" class="nav-logo">⬜ Napkin Tutorials</a><div class="nav-links"><a href="index.html" class="nav-link">Home</a></div></div></nav>
+<div class="container">
+  <div class="tut-header">
+    <div class="tut-breadcrumb"><a href="index.html">Home</a> / Ablation Design — Do Skip Connections Earn Their Keep?</div>
+    <div class="tut-badge tag-gen">Generative Models</div>
+    <h1>Ablation Design — Do Skip Connections Earn Their Keep?</h1>
+    <p class="subtitle">Every diffusion tutorial draws the UNet with its long horizontal arrows and says they "preserve detail". Almost none of them cut the arrows to find out. Doing it properly turns out to be harder than deleting a line — and the honest answer is not the one the picture implies.</p>
+    <div class="tut-meta"><div class="tut-meta-item"><strong>Read time:</strong> ~25 min</div><div class="tut-meta-item"><strong>Repo:</strong> <a class="tut-repo" href="https://github.com/arose26/napkin-skips" target="_blank" rel="noopener">napkin-skips</a></div></div>
+  </div>
+  <div class="tut-layout">
+    <nav class="tut-toc"><div class="tut-toc-title">Contents</div><a href="#what">What a skip connection is</a>
+<a href="#trap">The naming trap</a>
+<a href="#arms">Designing the arms</a>
+<a href="#proof">Proving the ablation ablates</a>
+<a href="#results">Two regimes</a>
+<a href="#which">Which arrows do the work</a>
+<a href="#gradient">Features forward, not gradients back</a></nav>
+    <div class="tut-content">
+
+      <h2 id="what">What a skip connection is, and why anyone believes in it</h2>
+      <p>A UNet denoiser has two halves. The <strong>encoder</strong> downsamples: 32×32 → 16×16 → 8×8, widening channels as it goes. The <strong>decoder</strong> upsamples back to 32×32. In between sits a bottleneck.</p>
+      <p>The skip connections are the horizontal arrows: the encoder's feature map at each resolution is concatenated onto the decoder's stream at the matching resolution.</p>
+      <pre><code>h1 = encoder block 1        # 32×32, 32 ch
+h2 = encoder block 2        # 16×16, 64 ch
+h3 = encoder block 3        #  8×8, 128 ch
+m  = middle blocks          #  8×8
+
+u = decoder3(cat([m,       h3]))   # skip at  8 px
+u = decoder2(cat([up(u),   h2]))   # skip at 16 px
+u = decoder1(cat([up(u),   h1]))   # skip at 32 px</code></pre>
+      <p>The standard story: downsampling destroys spatial precision, and ε-prediction needs pixel-accurate output, so the arrows carry the fine detail past the bottleneck.</p>
+      <p>There is a tempting counter-argument, and it is worth stating because it is what makes the experiment interesting. The bottleneck here is 8×8×128 = <strong>8,192 values</strong>, against a 32×32 = <strong>1,024-pixel</strong> output. Informationally the bottleneck is not a bottleneck at all — it is eight times larger than what has to come out. So why would anything need to route around it?</p>
+      <div class="callout callout-note">
+        <p><strong>The registered prediction</strong> (written in the README before the grid ran): the counter-argument is wrong, because the constraint is <em>spatial</em>, not informational. A 4× downsample destroys pixel-accurate alignment, and no number of channels at 8×8 restores which pixel a value belonged to.</p>
+      </div>
+
+      <h2 id="trap">The naming trap: the thing called <code>skip</code> is not the thing being ablated</h2>
+      <p>The source file contains this line, inside every residual block:</p>
+      <pre><code>self.skip = nn.Conv2d(cin, cout, 1) if cin != cout else nn.Identity()</code></pre>
+      <p>That is the <strong>residual projection inside a block</strong> — a completely different mechanism. The encoder→decoder arrows are anonymous <code>torch.cat</code> expressions inside <code>forward</code>; the code never names them at all.</p>
+      <p>So a repo about "ablating the skips" starts by touching none of the code that says <code>skip</code>. Every arm in this experiment keeps every residual connection. "A denoiser with no skips whatsoever" would be a far sicker network than anything measured here, and would confound two mechanisms at once.</p>
+      <div class="callout callout-warn">
+        <p><strong>This is not pedantry — it changed a measurement.</strong> The obvious way to remove a concatenation is to halve the decoder block's input width from <code>2c</code> to <code>c</code>. That removes three things, and the third is easy to miss.</p>
+      </div>
+      <table class="result-table">
+        <tr><th>What</th><th>at cin = 2c</th><th>at cin = c</th><th>delta</th></tr>
+        <tr><td><code>GroupNorm(8, cin)</code> affine</td><td>2·2c</td><td>2·c</td><td>2c</td></tr>
+        <tr><td><code>Conv2d(cin, c, 3)</code> weight</td><td>c·2c·9</td><td>c·c·9</td><td>9c²</td></tr>
+        <tr><td class="loser">residual <code>Conv2d(2c, c, 1)</code></td><td class="loser">2c² + c</td><td class="loser"><strong>Identity — 0</strong></td><td class="loser">2c² + c</td></tr>
+      </table>
+      <p>The residual projection exists <em>only when</em> <code>cin != cout</code>. Halving the input width makes <code>cin == cout</code>, so that 1×1 conv silently becomes an <code>Identity</code> and vanishes. Across the three decoder stages that is <strong>237,216 parameters</strong> — 8.4% of the model — plus a structural change to every stage.</p>
+      <div class="callout callout-key">
+        <p><strong>Before ablating a component, print the parameter count of the ablated model.</strong> If it moved, you changed capacity too, and the fix is a shape-matched control arm — not a paragraph explaining why the capacity difference probably doesn't matter.</p>
+      </div>
+
+      <h2 id="arms">Designing the arms</h2>
+      <p>Five arms. Four are parameter- and shape-matched to the control; only one changes the count.</p>
+      <table class="result-table">
+        <tr><th>Arm</th><th>The arrow becomes</th><th>Params</th><th>Isolates</th></tr>
+        <tr><td class="winner"><code>full</code></td><td><code>cat([up(u), h_k])</code></td><td>2.813M</td><td>the textbook UNet — control</td></tr>
+        <tr><td><code>zeros</code></td><td><code>cat([up(u), 0*h_k])</code></td><td>2.813M</td><td>the arrows, with the parameter loss controlled</td></tr>
+        <tr><td><code>lo-only</code></td><td><code>h3</code> live, <code>h1</code>/<code>h2</code> zeroed</td><td>2.813M</td><td>is it only the low-res arrow that matters?</td></tr>
+        <tr><td><code>detach</code></td><td><code>cat([up(u), h_k.detach()])</code></td><td>2.813M</td><td>gradient path vs feature path</td></tr>
+        <tr><td><code>narrow</code></td><td>no <code>cat</code> at all</td><td>2.576M</td><td>the plain encoder–decoder CNN</td></tr>
+      </table>
+      <p><code>zeros</code> is the load-bearing arm. It has the control's exact parameter count, tensor shapes and FLOPs, with the arrows concatenating zeros — so it rules out <em>"the skip-free model is worse merely because it lost 237,216 weights."</em></p>
+      <div class="callout callout-warn">
+        <p><strong>What <code>zeros</code> does NOT prove, and an early draft of the repo claimed it did.</strong> It is <strong>parameter-matched, not capacity-matched</strong>. A zeroed arrow feeds constant zero into the decoder's skip-side input channels, so the weights reading them are dead — <code>zeros</code> has the control's parameter count and roughly <code>narrow</code>'s <em>effective</em> capacity. "The arrows carry information the decoder needs" and "the arrows give the decoder usable capacity" are two descriptions of one severed pathway, and no arm here separates them.</p>
+      </div>
+
+      <h2 id="proof">Proving the ablation actually ablates</h2>
+      <p>An ablation arm can silently fail to ablate, and a broken arm produces a number that looks exactly like a real result. The check here is <em>exact</em> rather than tolerance-based: if an arrow really carries zeros, the weight block reading those input channels receives <strong>exactly</strong> zero gradient — not 1e-8, zero.</p>
+      <pre><code>gz = skip_grads("zeros")
+assert all(v == 0.0 for v in gz.values())              # every arrow dead
+gf = skip_grads("full")
+assert all(v  > 0.0 for v in gf.values())              # every arrow live
+gl = skip_grads("lo-only")
+assert gl[3] > 0.0 and gl[2] == 0.0 and gl[1] == 0.0   # exactly one arrow live</code></pre>
+      <p>The <code>detach</code> arm gets the complementary check. With identical weights its forward pass must be <em>bit-identical</em> to the control's, because detaching changes the autograd graph and not the value. If that ever fails, <code>detach</code> has quietly become an information ablation and no longer isolates the gradient path.</p>
+      <div class="callout callout-note">
+        <p><strong>A cross-device footnote worth having.</strong> That assert was first written on the GPU with <code>torch.equal</code> and a note that there was "no tolerance to argue about". It passed on an RTX 4050 and <em>failed on a Tesla T4</em> — because on the T4 two <em>identical</em> forward calls are not bitwise equal either. The assert was testing kernel determinism while claiming to test the arm. It now runs on CPU, where the arithmetic is reproducible, and the GPU gets a relative check against its own repeat-call noise floor. A second device is a test, not just a second worker.</p>
+      </div>
+
+      <h2 id="results">The result: two regimes, not a gradient</h2>
+      <p>5 arms × 5 seeds, 14,040 training steps each, FMD over 10,000 samples. IQM with 95% bootstrap CIs.</p>
+      <table class="result-table">
+        <tr><th>Arm</th><th>NFE 9</th><th>NFE 19</th><th>NFE 49</th><th>NFE 99 (IQM [CI])</th></tr>
+        <tr><td class="winner"><code>full</code></td><td>10.41</td><td>5.17</td><td>1.89</td><td class="winner"><strong>1.74</strong> [1.52, 2.31]</td></tr>
+        <tr><td class="winner"><code>detach</code></td><td>18.40</td><td>5.50</td><td>3.05</td><td class="winner"><strong>2.99</strong> [2.05, 3.54]</td></tr>
+        <tr><td class="loser"><code>lo-only</code></td><td>20.78</td><td>23.08</td><td>20.97</td><td class="loser"><strong>20.99</strong> [18.93, 24.64]</td></tr>
+        <tr><td class="loser"><code>narrow</code></td><td>24.45</td><td>23.90</td><td>22.03</td><td class="loser"><strong>21.84</strong> [19.07, 29.81]</td></tr>
+        <tr><td class="loser"><code>zeros</code></td><td>24.43</td><td>27.01</td><td>25.14</td><td class="loser"><strong>24.47</strong> [22.49, 26.07]</td></tr>
+      </table>
+      <p>The arms do not spread along a continuum. They fall into two tight clusters about 6–14× apart, and the gap between clusters is far larger than the spread within either.</p>
+      <div class="callout callout-key">
+        <p><strong>Registered prediction 1 — confirmed, by far more than predicted.</strong> <code>zeros</code> is 14× worse than <code>full</code>, with confidence intervals nowhere near touching, against a registered "at least 2×". And <code>zeros</code> is parameter-matched, so this is not the weights that <code>narrow</code> loses.</p>
+      </div>
+      <p>Visually the split is not subtle. Same sampler, same seed, same starting noise — two of the five arms make digits:</p>
+      <div class="diagram">
+        <div class="diagram-title"><code>full</code> │ <code>detach</code> │ <code>lo-only</code> │ <code>narrow</code> │ <code>zeros</code></div>
+        <p style="font-size: 0.9rem; color: var(--text-muted); margin: 0.5rem 0;">The two intact arms produce clean, legible MNIST digits. The three severed arms produce squiggles — shapes with roughly the right stroke statistics and no digit identity. A 14× FMD ratio sounds like a matter of degree; here it is the difference between digits and not-digits.</p>
+      </div>
+
+      <h2 id="which">Which arrows actually do the work</h2>
+      <p><code>lo-only</code> and <code>zeros</code> differ in exactly one thing: whether the 8px arrow is live. Their CIs overlap heavily — turning that arrow back on buys nothing measurable.</p>
+      <div class="callout callout-good">
+        <p><strong>Registered prediction 2 — confirmed.</strong> The 8px arrow sits at the <em>same resolution</em> as the middle blocks, so it is close to a plain residual around three blocks. The load-bearing arrows are <code>h1</code> (32px) and <code>h2</code> (16px) — the ones that restore resolution.</p>
+      </div>
+      <p>This also corrects a tempting misreading of the two-regime result. It is <em>not</em> "do encoder features reach the decoder at all" — <code>lo-only</code> has an arrow live and still sits in the high-error cluster. The separator is specifically whether the <strong>resolution-restoring</strong> arrows carry features.</p>
+      <p>And <code>narrow</code> vs <code>zeros</code> — same seed, differing by 237,216 parameters and three residual projections — come out at 21.84 and 24.47 with overlapping intervals.</p>
+      <div class="callout callout-good">
+        <p><strong>Registered prediction 4 — confirmed.</strong> The parameter deficit buys nothing measurable, which is what retroactively justifies resting the headline on <code>zeros</code> instead of <code>narrow</code>.</p>
+      </div>
+
+      <h2 id="gradient">The skips earn their keep carrying features forward, not gradients back</h2>
+      <p>A common explanation for skip connections is that they shorten the gradient path — the decoder's error reaches the encoder without traversing the whole bottleneck. <code>detach</code> tests exactly that: keep the forward feature path, cut the gradient shortcut.</p>
+      <p><code>detach</code> lands at 2.99 [2.05, 3.54] against <code>full</code>'s 1.74 [1.52, 2.31]. The intervals overlap slightly, so it cannot be called worse; but 4 of 5 <code>detach</code> seeds sit above 4 of 5 <code>full</code> seeds, so it cannot be called equal either.</p>
+      <div class="callout callout-key">
+        <p><strong>Registered prediction 3 — upheld where it matters, unresolved where it doesn't.</strong> Removing the gradient shortcut leaves the model roughly 7× better than the best severed arm, firmly in the control's regime. Whether it costs a further ~1.7× is beyond what 5 seeds can resolve, and the repo says so rather than picking the flattering reading. <strong>The value of a skip connection here is the features it carries forward, not the gradient path it shortens.</strong></p>
+      </div>
+      <p>One more curve detail: <code>detach</code> is markedly slower early (86.3 vs 15.4 at step 2,000) and closes most of the gap by the end. That is consistent with the gradient shortcut helping early optimisation without being necessary for the final result — a hypothesis this grid suggests and does not test.</p>
+
+      <div class="callout callout-warn">
+        <p><strong>Everything above is a slice, not a ceiling.</strong> Every number here is at one training budget and one sampling budget, and both of them move the headline ratio severalfold. That is important enough to be its own tutorial — <a href="t11-budgets.html">Tutorial 11</a>.</p>
+      </div>
+
+      <div class="qa-section"><div class="qa-section-title">Q&amp;A</div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Why concatenate zeros instead of just deleting the concatenation?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Because deleting it changes the parameter count, and then any measured gap has two candidate explanations. Concatenating zeros keeps the tensor shapes, the FLOPs and the weight count identical to the control, so the comparison isolates the arrows rather than the capacity that removing them incidentally costs. The repo runs both — <code>zeros</code> as the matched control and <code>narrow</code> as the structurally-honest version — and they agree, which is what makes the conclusion safe.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Isn't a zeroed input channel the same as not having it, so what does the control buy?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Functionally, nearly — and that is exactly the point, plus the honest limit of the design. The weights reading a constant-zero input contribute nothing, so <code>zeros</code> has the control's parameter count and roughly <code>narrow</code>'s effective capacity. What the control buys is ruling out one <em>specific</em> confound: that the skip-free model is worse because it lost 237,216 weights and three residual projections. It does not license the broader claim "information rather than capacity", because those two are the same severed pathway described twice.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Why does the 8px skip matter so little when the 32px one matters so much?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Because the 8px arrow connects two points at the <em>same</em> spatial resolution — the encoder's 8×8 output and the decoder's 8×8 input, with only the middle blocks in between. It is functionally close to a residual connection around three blocks, and residual connections are already present everywhere. The 32px and 16px arrows are the ones that carry information across a resolution change, which is where the downsample destroyed pixel-accurate alignment. Skip connections earn their keep specifically at resolution boundaries.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">If the bottleneck holds 8,192 values for a 1,024-pixel output, why is anything lost?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>Because capacity in <em>values</em> is not the constraint; spatial correspondence is. After two 2× downsamples, a value in the 8×8 map summarises a 4×4 region of the input, and the information about <em>which</em> pixel within that region contributed what has been pooled away. The decoder must invent that alignment. ε-prediction at low noise is close to an identity map with a small correction, so pixel-accurate alignment is precisely what the task needs — which is why the informational counter-argument, though arithmetically true, predicts the wrong answer.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">Does this explain why UNets beat transformers (DiTs) at small scale?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>No, and the repo is explicit about this. A UNet-vs-DiT comparison is a separate, unfinished experiment. Until that produces a result there is no measured win here for skips to explain. If it does land UNet-first at small scale, this grid becomes a <em>candidate mechanism</em> for it — nothing more. Note also that a DiT is not "a UNet without skips": it replaces the convolutional backbone entirely, so this ablation does not stand in for that comparison.</p></div></div>
+    <div class="qa-item"><button class="qa-q"><span class="qa-q-text">How far do these numbers generalise?</span><span class="qa-chevron">▼</span></button><div class="qa-a"><p>One point, not a trend: 2.8M parameters, 32×32 grayscale digits, one dataset, one sampler family. Skips plausibly matter <em>less</em> as the bottleneck widens relative to the output and <em>more</em> as resolution grows and the downsampling factor increases. The mechanism argued here — spatial alignment across resolution boundaries — predicts the second, but this experiment measures a single configuration and cannot confirm a scaling trend.</p></div></div></div>
+      <div class="tut-nav-bar"><a href="t09-100k.html" class="tut-nav-btn">← Tutorial 09</a><a href="t11-budgets.html" class="tut-nav-btn primary">Tutorial 11: Budget-Dependent Effect Sizes →</a></div>
+    </div>
+  </div>
+</div>
+<footer class="footer"><div class="container"><p>Napkin Tutorials — built to make the experiments legible.</p></div></footer>
+<script src="nav.js"></script>
+</body>
+</html>

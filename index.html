@@ -29,20 +29,20 @@
   <main>
     <section class="hero">
       <div class="hero-inner">
-        <div class="hero-badge">14 experiments · 2 series · 1 methodology</div>
+        <div class="hero-badge">15 experiments · 2 series · 1 methodology</div>
         <h1 class="hero-title">Build It Yourself.<br><span class="gradient-text">Understand Every Line.</span></h1>
         <p class="hero-sub">
           These tutorials trace the knowledge behind the napkin experiments from the ground up —
           no jargon assumed, every concept earned. By the end, you could rebuild any of them yourself.
         </p>
         <div class="hero-stats">
-          <div class="stat"><span class="stat-n">9</span><span class="stat-label">tutorials</span></div>
+          <div class="stat"><span class="stat-n">12</span><span class="stat-label">tutorials</span></div>
           <div class="stat-divider"></div>
           <div class="stat"><span class="stat-n">Q&amp;A</span><span class="stat-label">at every step</span></div>
           <div class="stat-divider"></div>
           <div class="stat"><span class="stat-n">0</span><span class="stat-label">prerequisites</span></div>
         </div>
-        <a href="t01-scientific-method.html" class="hero-cta">Start Learning →</a>
+        <a href="t00-concept-map.html" class="hero-cta">Start Learning →</a>
       </div>
     </section>
 
@@ -53,6 +53,23 @@
           <p>Each tutorial builds on the last. Start at the top.</p>
         </div>
         <div class="path">
+
+          <div class="path-item" onclick="location.href='t00-concept-map.html'">
+            <div class="path-number">00</div>
+            <div class="path-card">
+              <div class="path-card-header">
+                <div class="path-tag tag-method">Overview</div>
+                <div class="path-time">~14 min</div>
+              </div>
+              <h3>The Concept Map</h3>
+              <p>Every model tutorials 01–09 build, placed by architecture — backbone on one axis, inference procedure on the other — against sixteen published systems from Stable Diffusion and Flux to AlphaZero and WaveNet. One cell is shared, one is conspicuously empty, and the spread shows why the two axes are independent.</p>
+              <div class="path-experiments">
+                <span class="exp-chip">all tutorials</span>
+                <span class="exp-chip">16 prior-art systems</span>
+              </div>
+              <div class="path-arrow">Start →</div>
+            </div>
+          </div>
 
           <div class="path-item" onclick="location.href='t01-scientific-method.html'">
             <div class="path-number">01</div>
@@ -204,6 +221,40 @@
             </div>
           </div>
 
+          <div class="path-item" onclick="location.href='t10-skips.html'">
+            <div class="path-number">10</div>
+            <div class="path-card">
+              <div class="path-card-header">
+                <div class="path-tag tag-gen">Generative Models</div>
+                <div class="path-time">~25 min</div>
+              </div>
+              <h3>Ablation Design — Do Skip Connections Earn Their Keep?</h3>
+              <p>Every diffusion tutorial draws the UNet's horizontal arrows and says they preserve detail; almost none cut them to find out. Removing one properly costs 237,216 parameters you didn't mean to remove — so the arms are parameter-matched, and the severance is proved with an exact-zero gradient rather than assumed.</p>
+              <div class="path-experiments">
+                <span class="exp-chip">napkin-skips</span>
+                <span class="exp-chip">napkin-diffusion</span>
+              </div>
+              <div class="path-arrow">Start →</div>
+            </div>
+          </div>
+
+          <div class="path-item" onclick="location.href='t11-budgets.html'">
+            <div class="path-number">11</div>
+            <div class="path-card">
+              <div class="path-card-header">
+                <div class="path-tag tag-method">Scientific Method</div>
+                <div class="path-time">~22 min</div>
+              </div>
+              <h3>Effect Sizes Are Budget-Dependent</h3>
+              <p>"Removing X costs 14×" hides two parameters: training steps and inference compute. They move the number severalfold, in opposite directions. Built around a published claim that was wrong for exactly this reason — and the measurement that retracted it.</p>
+              <div class="path-experiments">
+                <span class="exp-chip">napkin-skips</span>
+                <span class="exp-chip">napkin-gamemaster</span>
+              </div>
+              <div class="path-arrow">Start →</div>
+            </div>
+          </div>
+
         </div>
       </div>
     </section>
@@ -239,7 +290,7 @@
 
   <footer class="footer">
     <div class="container">
-      <p>Built to make the napkin experiments legible. Start with Tutorial 01.</p>
+      <p>Built to make the napkin experiments legible. Start with Tutorial 00.</p>
     </div>
   </footer>
 </body>
